@@ -1,4 +1,4 @@
-import {stockCommand,stockReply} from './stock-bot.mjs';
+import {stockCommand,stockReply,stockRequest} from './stock-bot.mjs';
 
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8'}});
 
@@ -24,12 +24,10 @@ export function createHandler({createClient,env,request=fetch}) {
     return json({ok:true,ignored:true});
    const command=stockCommand(message.text);
    let text;
-   if(command.kind==='help'||command.kind==='too_long')text=stockReply(command);
+   if(command.kind==='help'||command.kind==='too_long'||command.kind==='need_query')text=stockReply(command);
    else{
     const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
-    const {data,error}=await db.rpc('app_consultar_stock_telegram',{
-     p_busqueda:command.query||null,p_solo_alertas:command.kind==='bajo',p_limite:12,
-    });
+    const {data,error}=await db.rpc('app_consultar_stock_bot',stockRequest(command));
     if(error)return json({error:'No se pudo consultar el inventario.'},503);
     text=stockReply(command,data);
    }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHandler} from '../supabase/functions/enviar-alertas-stock/handler.mjs';
-import {stockCommand,stockReply} from '../supabase/functions/enviar-alertas-stock/stock-bot.mjs';
+import {stockCommand,stockReply,stockRequest} from '../supabase/functions/enviar-alertas-stock/stock-bot.mjs';
 
 const env=name=>({
  STOCK_ALERT_WEBHOOK_SECRET:'webhook-secret',TELEGRAM_WEBHOOK_SECRET:'telegram-secret',SUPABASE_URL:'https://example.supabase.co',
@@ -77,6 +77,21 @@ test('responde a una consulta de producto con datos del inventario',async()=>{
   headers:{'x-telegram-bot-api-secret-token':'telegram-secret','Content-Type':'application/json'},
   body:JSON.stringify({message:{chat:{id:12345},text:'/stock harina',message_id:9}})}));
  assert.equal(response.status,200);
- assert.deepEqual(calls,[['app_consultar_stock_telegram',
-  {p_busqueda:'harina',p_solo_alertas:false,p_limite:12}]]);
+ assert.deepEqual(calls,[['app_consultar_stock_bot',
+  {p_busqueda:'harina',p_filtro:'todos',p_limite:12}]]);
+});
+
+test('comandos de reposición y detalle usan filtros distintos y respuestas útiles',()=>{
+ assert.deepEqual(stockRequest(stockCommand('/agotados')),
+  {p_busqueda:null,p_filtro:'agotado',p_limite:12});
+ assert.deepEqual(stockRequest(stockCommand('/reponer')),
+  {p_busqueda:null,p_filtro:'reponer',p_limite:12});
+ assert.deepEqual(stockRequest(stockCommand('/bajo')),
+  {p_busqueda:null,p_filtro:'bajo',p_limite:12});
+ assert.equal(stockCommand('/producto').kind,'need_query');
+ const response=stockReply(stockCommand('/producto HAR'),{sede:'Central',coincidencias:1,
+  productos:[{nombre:'Harina',codigo:'HAR',cantidad:0,minimo:5,unidad_medida:'kg'}]});
+ assert.match(response,/Disponible: 0 kg\nMínimo: 5 kg\nEstado: Agotado/);
+ assert.match(stockReply(stockCommand('/resumen'),{sede:'Central',total:270,bajo:4,agotado:2}),
+  /Productos: 270.*Bajo mínimo: 4.*Agotados: 2/);
 });
