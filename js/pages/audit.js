@@ -80,5 +80,5 @@ export async function auditPage(root,access){
  }
  async function refresh(){try{rows=await rpc('app_listar_auditoria');loadError(null);render();}catch(error){loadError(error);}}
  for(const id of ['audit-search','audit-section','audit-action'])root.querySelector('#'+id).addEventListener(id==='audit-search'?'input':'change',()=>{page=0;render();});
- root.querySelector('#audit-refresh').onclick=refresh;await refresh();return {refresh,tables:['auditoria']};
+ root.querySelector('#audit-refresh').onclick=refresh;await refresh();return {refresh,tables:['auditoria','entrada_correcciones']};
 }

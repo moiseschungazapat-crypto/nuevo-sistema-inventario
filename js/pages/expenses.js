@@ -76,5 +76,5 @@ export async function expensesPage(root,access){
  root.querySelector('#expense-month').onchange=()=>{page=0;refresh();};
  root.querySelector('#expense-category').onchange=()=>{page=0;render();};
  root.querySelector('#expense-search').oninput=()=>{page=0;render();};
- await refresh();return {refresh,tables:['gastos']};
+ await refresh();return {refresh,tables:['gastos','gastos_presupuestos']};
 }

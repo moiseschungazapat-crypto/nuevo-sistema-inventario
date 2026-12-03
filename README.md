@@ -1,22 +1,20 @@
-# Inventario — La Liguria S.A.
+# Inventario - La Liguria S.A.
 
-Aplicación HTML/CSS/JavaScript con Supabase Auth, PostgreSQL, Realtime y despliegue estático en Vercel.
+Aplicación web HTML/CSS/JavaScript con Supabase Auth, PostgreSQL, Realtime y publicación estática en Vercel.
 
-## Activación
+## Puesta en marcha
 
-1. [Autenticación](docs/activar-autenticacion.md): aplica únicamente si todavía no está instalada.
-2. [Módulos, roles, lotes y vencimientos](docs/activar-modulos.md): migración y asignación del administrador antes de publicar estas pantallas.
-3. [Inspección del esquema](database/inspeccion.sql) si la base existente requiere adaptación.
+1. Configura el proyecto de Supabase y aplica las migraciones de `supabase/migrations/` en orden. **No vuelvas a ejecutar migraciones históricas de limpieza en una base que ya opera con datos reales.** Antes de cualquier cambio de esquema, conserva un respaldo.
+2. Para que las pantallas abiertas reciban cambios de otros usuarios, aplica `supabase/migrations/202612030001_realtime_completo.sql` en el SQL Editor del proyecto si ya tienes instaladas las migraciones anteriores. Comprueba que `supabase_realtime` existe. La migración se puede repetir sin duplicar tablas en la publicación.
+3. Publica el frontend. Vercel sirve los archivos estáticos; no ejecuta las migraciones de Supabase. La URL y la clave pública de Supabase están en `js/supabase.js`. Las claves de servicio y de Google solo se configuran como secretos de las Edge Functions.
 
-No se aplican migraciones automáticamente al desplegar en Vercel. Nunca incluir claves secretas o de servicio en el frontend.
+Las pantallas usan un canal Realtime por página y agrupan eventos cercanos en una actualización. Cuando se interrumpe la conexión, consultan los datos periódicamente; al volver a la pestaña, actualizan la información. El indicador **En vivo** muestra el estado del canal. Para validar la configuración de producción, abre dos sesiones con usuarios distintos, modifica un registro y comprueba que aparece en la otra sin recargar.
 
-Para habilitar el botón del Dashboard que actualiza el reporte diario de Google Sheets, sigue [Activar Google Sheets](database/activar-google-sheets.md). Requiere una cuenta de servicio de Google, una función de lectura y desplegar la función `exportar-google-sheets` en Supabase.
+Google Sheets se integra mediante `exportar-google-sheets` y `sincronizar-inventario-sheets`, con sus credenciales configuradas en Supabase. Las recepciones se registran manualmente y no usan análisis de facturas con IA.
 
-La [corrección de entradas](database/corregir-entradas.md) permite al administrador ajustar cantidades y costos desde Recepciones o Gastos, conservando el historial y actualizando existencias y gastos en una sola operación.
+## Módulos
 
-## Secciones
-
-Dashboard, productos, categorías, proveedores, sedes, inventario por lote/sede, movimientos transaccionales, reportes CSV y administración de perfiles. Roles: administrador, operador y consulta. Ver alcance y límites en la guía de módulos.
+Dashboard; catálogo de productos, categorías y proveedores; sedes; recepciones; inventario por lote; movimientos; gastos; reportes Excel; auditoría y usuarios. Roles: administrador, operador y consulta.
 
 ## Desarrollo
 
@@ -28,18 +26,4 @@ pnpm dev
 pnpm test
 ```
 
-La aplicación se sirve en http://127.0.0.1:4173. También puede iniciarse sin dependencias con `node scripts/dev-server.mjs`. Configuración pública de Supabase en `js/supabase.js`; no requiere build. Las dependencias npm se utilizan para las pruebas, no para ejecutar el sitio en producción.
-
-`pnpm test` ejecuta pruebas de servicios, PostgreSQL local y navegador. Las pruebas no contactan Supabase. Para Chromium sin Edge instalado: `pnpm exec playwright install chromium`.
-
-## Estructura
-
-- `js/components/`: menú lateral, estructura compartida, tablas y formularios.
-- `js/pages/`: comportamiento de cada sección.
-- `js/services/`: autenticación, datos, RPC y sincronización.
-- `js/utils/`: validación, formatos y HTML seguro.
-- `supabase/migrations/`: cambios versionados de base de datos.
-- `tests/`: servicios, base de datos e interfaz con datos de ensayo.
-- `docs/`: activación, decisiones y pruebas de aceptación.
-
-El [diagnóstico inicial](docs/diagnostico-y-plan.md) es un documento histórico, anterior a estas implementaciones.
+Servidor local: http://127.0.0.1:4173. También puedes iniciarlo con `node scripts/dev-server.mjs` sin instalar dependencias. Las dependencias de `package.json` se usan para pruebas, no para ejecutar el sitio. Las pruebas de navegador requieren Playwright y un navegador instalado.

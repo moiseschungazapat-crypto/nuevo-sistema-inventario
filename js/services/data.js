@@ -1,4 +1,5 @@
 import { supabase } from '../supabase.js';
+import { createTableWatcher } from './realtime.js';
 export function message(error) {
  const code = error?.code;
  if (code === '23505') return 'Ya existe un registro con ese código o nombre.';
@@ -33,35 +34,5 @@ export async function saveRecord(table, values, original) {
  return data;
 }
 export function watchTables(tables, refresh) {
- const badge = document.getElementById('sync-state');
- let timer, running = false, again = false, disposed = false;
- async function run() {
-  if (disposed) return;
-  if (running) { again = true; return; }
-  running = true;
-  try { await refresh(); } finally {
-   running = false;
-   if (again) { again = false; schedule(); }
-  }
- }
- function schedule() { clearTimeout(timer); timer = setTimeout(run, 250); }
- const channel = supabase.channel('inventory-' + crypto.randomUUID());
- for (const table of tables) channel.on('postgres_changes', { event:'*', schema:'public', table }, schedule);
- channel.subscribe(status => {
-  if (disposed) return;
-  badge.textContent = status === 'SUBSCRIBED' ? 'En vivo' : 'Sincronización periódica';
-  badge.classList.toggle('connected', status === 'SUBSCRIBED');
-  if (status === 'SUBSCRIBED') schedule();
- });
- const poll = setInterval(()=> { if (document.visibilityState === 'visible') schedule(); }, 30000);
- const visible = ()=> { if (document.visibilityState === 'visible') schedule(); };
- window.addEventListener('online', schedule);
- document.addEventListener('visibilitychange', visible);
- const dispose = () => {
-  disposed = true; clearInterval(poll); clearTimeout(timer); supabase.removeChannel(channel);
-  window.removeEventListener('online', schedule); document.removeEventListener('visibilitychange', visible);
- };
- window.addEventListener('pagehide', dispose, { once: true });
- window.addEventListener('pageshow', event => { if (event.persisted) window.location.reload(); });
- return dispose;
+ return createTableWatcher({client:supabase,document,window,crypto})(tables,refresh);
 }
