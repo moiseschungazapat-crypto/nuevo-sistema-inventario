@@ -4,3 +4,7 @@ verify_jwt = false
 
 [functions.sincronizar-inventario-sheets]
 verify_jwt = false
+
+# Authenticated using STOCK_ALERT_WEBHOOK_SECRET in the handler.
+[functions.enviar-alertas-stock]
+verify_jwt = false

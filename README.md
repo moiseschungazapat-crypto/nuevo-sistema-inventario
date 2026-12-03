@@ -12,6 +12,24 @@ Las pantallas usan un canal Realtime por página y agrupan eventos cercanos en u
 
 Google Sheets se integra mediante `exportar-google-sheets` y `sincronizar-inventario-sheets`, con sus credenciales configuradas en Supabase. Las recepciones se registran manualmente y no usan análisis de facturas con IA.
 
+## Alertas de stock por Telegram
+
+La migración `supabase/migrations/202612030002_alertas_stock_telegram.sql` detecta cambios al final de cada transacción. Cuando un producto con mínimo mayor que cero pasa a stock bajo o a cero, agrega una sola alerta a `stock_alert_outbox`. Si se repone, queda habilitado un nuevo aviso para una caída posterior. Un cambio de bajo a agotado genera un aviso distinto.
+
+1. Crea un bot en Telegram con `@BotFather` y envíale `/start` (o agrégalo al grupo de almacén). Para obtener el chat ID en Windows, desde la raíz del proyecto ejecuta `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\telegram-chat-id.ps1`. Si ya probaste `sendMessage` y conoces el ID, puedes omitirlo. No compartas el token ni lo subas a Git.
+2. Aplica únicamente la migración nueva `202612030002_alertas_stock_telegram.sql` en la base donde ya están instaladas las migraciones anteriores. Respalda la base antes del cambio.
+3. Despliega la Edge Function `enviar-alertas-stock` con `verify_jwt = false` (consulta `supabase/config.toml`). En Supabase > Edge Functions > Secrets configura `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `STOCK_ALERT_WEBHOOK_SECRET` y `TELEGRAM_WEBHOOK_SECRET`; los dos últimos deben ser valores aleatorios diferentes, de letras, números, guiones o guion bajo. La plantilla de nombres está en `supabase/functions/enviar-alertas-stock/.env.example`. Supabase proporciona `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` a la función. El archivo `.env` local por sí solo no configura la función publicada.
+4. En Supabase > Database > Webhooks, crea un webhook para `public.stock_alert_outbox`, solo `INSERT`, con destino a la Edge Function `enviar-alertas-stock`. Agrega el encabezado `x-stock-alert-secret` con exactamente el valor de `STOCK_ALERT_WEBHOOK_SECRET`.
+5. En Supabase Cron programa una llamada POST a esa Edge Function cada minuto, con el mismo encabezado, para recuperar avisos si Telegram o el webhook fallan. El webhook envía el aviso al momento; Cron solo recupera pendientes.
+
+Para consultar existencias desde el chat autorizado, configura el webhook de Telegram con la URL pública `https://<PROJECT_REF>.supabase.co/functions/v1/enviar-alertas-stock` y `secret_token` igual a `TELEGRAM_WEBHOOK_SECRET`. Telegram enviará ese valor en el encabezado `X-Telegram-Bot-Api-Secret-Token`; la función también comprueba que el chat coincida con `TELEGRAM_CHAT_ID`. El webhook de Telegram y el de la base usan secretos diferentes. Después de activar un webhook de Telegram, `getUpdates` ya no se puede utilizar hasta que se quite el webhook.
+
+En este proyecto puedes guardar los cuatro valores en el archivo privado `supabase/functions/enviar-alertas-stock/.env`, ignorado por Git. Después de copiarlos también a **Edge Functions > Secrets** y desactivar la verificación JWT heredada solo para esta función, registra el webhook desde PowerShell con `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\telegram-registrar-webhook.ps1`. El script lee el token sin mostrarlo ni incluirlo en el comando. El archivo local no sube los secretos automáticamente a Supabase.
+
+Comandos disponibles: `/stock` muestra totales y los primeros 12 productos; `/stock harina` busca por nombre o código; `/bajo` muestra productos con stock bajo o agotado; `/ayuda` muestra la ayuda. La consulta incluye artículos activos que controlan inventario aunque su saldo sea cero, y toma la sede de Av. Arica 281. Las consultas y alertas requieren que la migración y la función ya estén publicadas.
+
+Comprueba con un producto de prueba que tenga mínimo 5: saldo 6 → 4 envía **Stock bajo**; 4 → 3 no repite; 3 → 0 envía **Sin stock**; tras reponer a 6, una nueva caída a 4 vuelve a avisar. Las alertas requieren conexión a Internet y que Telegram tenga notificaciones activadas en el celular.
+
 ## Módulos
 
 Dashboard; catálogo de productos, categorías y proveedores; sedes; recepciones; inventario por lote; movimientos; gastos; reportes Excel; auditoría y usuarios. Roles: administrador, operador y consulta.

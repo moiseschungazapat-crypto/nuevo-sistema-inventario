@@ -1,0 +1,82 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHandler} from '../supabase/functions/enviar-alertas-stock/handler.mjs';
+import {stockCommand,stockReply} from '../supabase/functions/enviar-alertas-stock/stock-bot.mjs';
+
+const env=name=>({
+ STOCK_ALERT_WEBHOOK_SECRET:'webhook-secret',TELEGRAM_WEBHOOK_SECRET:'telegram-secret',SUPABASE_URL:'https://example.supabase.co',
+ SUPABASE_SERVICE_ROLE_KEY:'service-key',TELEGRAM_BOT_TOKEN:'bot-token',TELEGRAM_CHAT_ID:'12345',
+})[name];
+const invoke=(secret='webhook-secret')=>new Request('https://example.test',{method:'POST',headers:{'x-stock-alert-secret':secret}});
+const alert={id:'a',estado:'bajo',producto:'Harina',codigo:'HAR',sede:'Central',unidad:'kg',cantidad:4,minimo:5};
+
+test('solo acepta llamadas autenticadas y no consulta datos con un secreto incorrecto',async()=>{
+ let calls=0;
+ const handler=createHandler({env,createClient:()=>{calls++;throw Error('No debe consultar');}});
+ assert.equal((await handler(invoke('incorrecto'))).status,401);
+ assert.equal(calls,0);
+});
+
+test('avisa del stock bajo y marca como enviada la alerta reclamada',async()=>{
+ const calls=[];
+ const db={rpc:async(name,args)=>{calls.push([name,args]);return name==='app_reclamar_alertas_stock'?{data:[alert]}:{data:null};}};
+ const handler=createHandler({env,createClient:()=>db,request:async(_url,options)=>{
+  const message=JSON.parse(options.body);
+  assert.equal(message.chat_id,'12345');
+  assert.match(message.text,/Harina.*HAR/);
+  assert.match(message.text,/Disponible: 4 kg/);
+  return {ok:true,status:200,json:async()=>({ok:true})};
+ }});
+ const response=await handler(invoke());
+ assert.deepEqual(await response.json(),{processed:1,sent:1,failed:0});
+ assert.equal(calls[1][0],'app_finalizar_alerta_stock');
+ assert.equal(calls[1][1].p_enviado,true);
+});
+
+test('si Telegram falla, conserva la alerta para un nuevo intento',async()=>{
+ const calls=[];
+ const db={rpc:async(name,args)=>{calls.push([name,args]);return name==='app_reclamar_alertas_stock'?{data:[alert]}:{data:null};}};
+ const handler=createHandler({env,createClient:()=>db,request:async()=>({ok:false,status:429,json:async()=>({ok:false})})});
+ assert.equal((await handler(invoke())).status,502);
+ assert.equal(calls[1][1].p_enviado,false);
+});
+
+test('interpreta las consultas de stock y resume las existencias',()=>{
+ assert.deepEqual(stockCommand('/stock Harina integral'),{kind:'stock',query:'Harina integral'});
+ assert.deepEqual(stockCommand('/bajo@LaLiguriaBot'),{kind:'bajo',query:''});
+ assert.match(stockReply({kind:'stock',query:''},{sede:'La Liguria S.A.',total:2,bajo:1,agotado:0,
+  coincidencias:2,productos:[{nombre:'Harina',codigo:'HAR',unidad_medida:'kg',cantidad:4,minimo:5}]}),
+ /Productos: 2.*Bajo mínimo: 1/);
+});
+
+test('solo atiende el chat autorizado y verifica el secreto de Telegram',async()=>{
+ let calls=0;
+ const handler=createHandler({env,createClient:()=>{calls++;throw Error('No debe consultar');}});
+ const update=(id,secret)=>new Request('https://example.test',{method:'POST',
+  headers:{'x-telegram-bot-api-secret-token':secret,'Content-Type':'application/json'},
+  body:JSON.stringify({message:{chat:{id},text:'/stock',message_id:1}})});
+ assert.equal((await handler(update(12345,'equivocado'))).status,401);
+ assert.equal(calls,0);
+ const ignored=await handler(update(99999,'telegram-secret'));
+ assert.deepEqual(await ignored.json(),{ok:true,ignored:true});
+ assert.equal(calls,0);
+});
+
+test('responde a una consulta de producto con datos del inventario',async()=>{
+ const calls=[];
+ const handler=createHandler({env,createClient:()=>({rpc:async(name,args)=>{
+  calls.push([name,args]);return {data:{sede:'La Liguria S.A.',coincidencias:1,
+   productos:[{nombre:'Harina',codigo:'HAR',cantidad:4,minimo:5,unidad_medida:'kg'}]}};
+ }}),request:async(_url,options)=>{
+  const body=JSON.parse(options.body);
+  assert.equal(body.chat_id,'12345');
+  assert.match(body.text,/Harina \(HAR\): 4 kg/);
+  return {ok:true,json:async()=>({ok:true})};
+ }});
+ const response=await handler(new Request('https://example.test',{method:'POST',
+  headers:{'x-telegram-bot-api-secret-token':'telegram-secret','Content-Type':'application/json'},
+  body:JSON.stringify({message:{chat:{id:12345},text:'/stock harina',message_id:9}})}));
+ assert.equal(response.status,200);
+ assert.deepEqual(calls,[['app_consultar_stock_telegram',
+  {p_busqueda:'harina',p_solo_alertas:false,p_limite:12}]]);
+});
