@@ -95,3 +95,16 @@ test('comandos de reposición y detalle usan filtros distintos y respuestas úti
  assert.match(stockReply(stockCommand('/resumen'),{sede:'Central',total:270,bajo:4,agotado:2}),
   /Productos: 270.*Bajo mínimo: 4.*Agotados: 2/);
 });
+
+test('ayuda y menú incluyen consultas de productos con stock y mínimos',()=>{
+ const help=stockReply(stockCommand('/start'));
+ for(const command of ['/resumen','/stock','/buscar','/producto','/bajo','/agotados','/reponer','/disponibles','/minimos','/ayuda'])
+  assert.ok(help.includes(command),command);
+ assert.deepEqual(stockRequest(stockCommand('/disponibles')),
+  {p_busqueda:null,p_filtro:'disponibles',p_limite:12});
+ assert.deepEqual(stockRequest(stockCommand('/minimos')),
+  {p_busqueda:null,p_filtro:'sin_minimo',p_limite:12});
+ assert.match(stockReply(stockCommand('/disponibles'),{sede:'Central',coincidencias:1,
+  productos:[{nombre:'Harina',codigo:'HAR',cantidad:8,minimo:5,unidad_medida:'kg'}]}),
+  /Harina \(HAR\): 8 kg · mín\. 5/);
+});

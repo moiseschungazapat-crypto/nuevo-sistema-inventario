@@ -27,6 +27,10 @@ test('la consulta del bot agrega stock real, incluye ceros y limita el acceso',a
     ('44444444-4444-4444-8444-444444444444','11111111-1111-4111-8111-111111111111',3);`);
   const migration=await readFile(new URL('../supabase/migrations/202612030002_alertas_stock_telegram.sql',import.meta.url),'utf8');
   await db.exec(migration);
+  const queries=await readFile(new URL('../supabase/migrations/202612030003_bot_consultas.sql',import.meta.url),'utf8');
+  await db.exec(queries);
+  const fresh=await readFile(new URL('../supabase/migrations/202612040001_bot_stock_actual.sql',import.meta.url),'utf8');
+  await db.exec(fresh);
   await db.exec('set role service_role');
   const result=(await db.query('select public.app_consultar_stock_telegram(null,false,12) as result')).rows[0].result;
   assert.equal(result.total,2);
@@ -36,6 +40,13 @@ test('la consulta del bot agrega stock real, incluye ceros y limita el acceso',a
   const filtered=(await db.query("select public.app_consultar_stock_telegram('SAL',true,12) as result")).rows[0].result;
   assert.equal(filtered.coincidencias,1);
   assert.equal(filtered.productos[0].codigo,'SAL');
+  let live=(await db.query("select public.app_consultar_stock_bot('HAR','disponibles',12) as result")).rows[0].result;
+  assert.equal(Number(live.productos[0].cantidad),4);
+  await db.exec("reset role;update public.inventario set cantidad=7 where producto_id='33333333-3333-4333-8333-333333333333' and sede_id='11111111-1111-4111-8111-111111111111';set role service_role");
+  live=(await db.query("select public.app_consultar_stock_bot('HAR','disponibles',12) as result")).rows[0].result;
+  assert.equal(Number(live.productos[0].cantidad),14);
+  const missing=(await db.query("select public.app_consultar_stock_bot(null,'sin_minimo',12) as result")).rows[0].result;
+  assert.equal(missing.coincidencias,0);
   await db.exec('reset role;set role authenticated');
   await assert.rejects(db.query('select public.app_consultar_stock_telegram()'),/permission denied/);
  }finally{await db.close();}

@@ -20,4 +20,18 @@ $result = Invoke-RestMethod -Method Post -Uri ('https://api.telegram.org/bot' + 
     allowed_updates = '["message"]'
 }
 if (-not $result.ok) { throw 'Telegram no pudo registrar el webhook.' }
-Write-Host 'Webhook del bot registrado. Comandos: /stock, /stock nombre, /bajo, /ayuda.'
+$commands = @(
+    @{command='resumen'; description='Totales del inventario'},
+    @{command='stock'; description='Existencias y búsqueda por nombre'},
+    @{command='buscar'; description='Buscar productos por nombre o código'},
+    @{command='producto'; description='Detalle, saldo y mínimo'},
+    @{command='disponibles'; description='Productos con existencias'},
+    @{command='bajo'; description='Productos bajo el mínimo'},
+    @{command='agotados'; description='Productos sin stock'},
+    @{command='reponer'; description='Productos por reponer'},
+    @{command='minimos'; description='Productos sin mínimo configurado'},
+    @{command='ayuda'; description='Todos los comandos y ejemplos'}
+)
+$menu = Invoke-RestMethod -Method Post -Uri ('https://api.telegram.org/bot' + $botToken + '/setMyCommands') -ContentType 'application/json' -Body (@{commands=$commands} | ConvertTo-Json -Depth 5 -Compress)
+if (-not $menu.ok) { throw 'El webhook quedó registrado, pero Telegram no pudo actualizar el menú de comandos.' }
+Write-Host 'Webhook registrado y menú de comandos actualizado. Prueba /ayuda y /disponibles.'

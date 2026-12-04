@@ -1,10 +1,8 @@
 const MAX_QUERY_LENGTH = 100;
 
-const FILTERS = {bajo: 'bajo', agotados: 'agotado', reponer: 'reponer'};
-
 export function stockCommand(value = '') {
   const input = String(value).trim();
-  const match = input.match(/^\/(stock|bajo|agotados|reponer|resumen|buscar|producto|ayuda|start)(?:@[A-Za-z0-9_]+)?(?:\s+([\s\S]*))?$/i);
+  const match = input.match(/^\/(stock|bajo|agotados|reponer|disponibles|minimos|resumen|buscar|producto|ayuda|start)(?:@[A-Za-z0-9_]+)?(?:\s+([\s\S]*))?$/i);
   if (!match) return {kind: 'help'};
   const kind = match[1].toLowerCase();
   if (kind === 'ayuda' || kind === 'start') return {kind: 'help'};
@@ -17,7 +15,7 @@ export function stockCommand(value = '') {
 export function stockRequest(command) {
   return {
     p_busqueda: command.query || null,
-    p_filtro: {bajo: 'bajo', agotados: 'agotado', reponer: 'reponer'}[command.kind] || 'todos',
+    p_filtro: {bajo: 'bajo', agotados: 'agotado', reponer: 'reponer', disponibles: 'disponibles', minimos: 'sin_minimo'}[command.kind] || 'todos',
     p_limite: command.kind === 'producto' ? 5 : command.kind === 'resumen' ? 1 : 12,
   };
 }
@@ -46,6 +44,9 @@ export function stockReply(command, result) {
     '/bajo — productos con stock bajo',
     '/agotados — productos sin existencias',
     '/reponer — reposición más urgente primero',
+    '/disponibles — productos que sí tienen stock',
+    '/minimos — productos sin mínimo configurado',
+    '/ayuda — muestra todos los comandos',
   ].join('\n');
   if (command.kind === 'too_long') return 'La búsqueda es demasiado larga. Usa hasta 100 caracteres.';
   if (command.kind === 'need_query') return 'Escribe un nombre o código. Ejemplo: /producto harina';
@@ -56,7 +57,7 @@ export function stockReply(command, result) {
   const totals = `Productos: ${result.total} · Bajo mínimo: ${result.bajo} · Agotados: ${result.agotado}`;
   if (command.kind === 'resumen') return `Resumen de stock — ${result.sede}\n${totals}`;
 
-  const titles = {bajo: 'Stock bajo', agotados: 'Sin existencias', reponer: 'Por reponer', producto: 'Detalle de producto'};
+  const titles = {bajo: 'Stock bajo', agotados: 'Sin existencias', reponer: 'Por reponer', disponibles: 'Productos con stock', minimos: 'Sin mínimo configurado', producto: 'Detalle de producto'};
   const title = titles[command.kind] || (command.query ? `Búsqueda: ${command.query}` : 'Stock general');
   const lines = [`${title} — ${result.sede}`];
   if (!command.query && command.kind === 'stock') lines.push(totals);
@@ -68,7 +69,7 @@ export function stockReply(command, result) {
       lines.push(`${row.nombre} (${row.codigo})\nDisponible: ${amount(current)} ${row.unidad_medida || 'unidades'}\nMínimo: ${amount(minimum)} ${row.unidad_medida || 'unidades'}\nEstado: ${state(row)}`);
     } else {
       const marker = current <= 0 ? ' ⛔' : minimum > 0 && current < minimum ? ' ⚠️' : '';
-      lines.push(`${row.nombre} (${row.codigo}): ${amount(current)} ${row.unidad_medida || 'unidades'}${marker}`);
+      lines.push(`${row.nombre} (${row.codigo}): ${amount(current)} ${row.unidad_medida || 'unidades'} · mín. ${amount(minimum)}${marker}`);
     }
   }
   if (count > rows.length) lines.push(`Y ${count - rows.length} más. Busca con /producto nombre o código.`);
