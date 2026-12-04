@@ -35,6 +35,7 @@ function onOpen() {
     .addItem('Abrir panel automáticamente al entrar', 'activarAperturaAutomaticaPanel')
     .addItem('Activar sincronización automática', 'activarSincronizacionAutomatica')
     .addItem('Reintentar pendientes', 'sincronizarPendientesAutomaticamente')
+    .addItem('Actualizar inventario ahora', 'actualizarInventarioAhora')
     .addSeparator()
     .addItem('Registrar movimiento', 'registrarMovimiento')
     .addItem('Limpiar formulario', 'limpiarFormulario')
@@ -321,14 +322,14 @@ function activarSincronizacionAutomatica() {
   ui.alert('Conexión activada. Cada registro actualizará Supabase e Inventario actual automáticamente.');
 }
 
-function enviarSincronizacionAutomatica_(operacionId,comprobar) {
+function enviarSincronizacionAutomatica_(operacionId,comprobar,soloActualizar) {
   const clave=PropertiesService.getDocumentProperties().getProperty('INVENTARIO_SYNC_TOKEN');
   if(!clave)throw new Error('Activa la conexión desde Inventario → Activar sincronización automática.');
   SpreadsheetApp.flush();
   const response=UrlFetchApp.fetch('https://qdqzgvspqxtgbxubaywm.supabase.co/functions/v1/sincronizar-inventario-sheets',{
     method:'post',contentType:'application/json',
     headers:{'X-Inventory-Token':clave},
-    payload:JSON.stringify({operationId:operacionId||null,checkOnly:Boolean(comprobar)}),
+    payload:JSON.stringify({operationId:operacionId||null,checkOnly:Boolean(comprobar),refreshOnly:Boolean(soloActualizar)}),
     muteHttpExceptions:true,
   });
   let result;try{result=JSON.parse(response.getContentText());}catch{throw new Error('No hubo respuesta válida. Se reintentará automáticamente.');}
@@ -341,13 +342,22 @@ function sincronizarPendientesAutomaticamente() {
   if(!lock.tryLock(1000))return;
   try {
     const hoja=SpreadsheetApp.getActive().getSheetByName(INVENTARIO_CONFIG.hoja);
-    if(!hoja||hoja.getLastRow()<INVENTARIO_CONFIG.filaHistorial)return;
-    const estados=hoja.getRange(INVENTARIO_CONFIG.filaHistorial,11,hoja.getLastRow()-INVENTARIO_CONFIG.filaHistorial+1,1).getValues();
-    if(!estados.some(fila=>normalizar_(fila[0])==='pendiente'))return;
-    enviarSincronizacionAutomatica_();
+    const estados=hoja&&hoja.getLastRow()>=INVENTARIO_CONFIG.filaHistorial
+      ?hoja.getRange(INVENTARIO_CONFIG.filaHistorial,11,hoja.getLastRow()-INVENTARIO_CONFIG.filaHistorial+1,1).getValues():[];
+    enviarSincronizacionAutomatica_(null,false,!estados.some(fila=>normalizar_(fila[0])==='pendiente'));
     actualizarVistaPrevia_();
   } catch(error) {
     mostrarEstado_('Hay registros pendientes. '+error.message,true);
+  } finally {lock.releaseLock();}
+}
+
+function actualizarInventarioAhora() {
+  const lock=LockService.getDocumentLock();
+  if(!lock.tryLock(1000))return;
+  try {
+    const result=enviarSincronizacionAutomatica_(null,false,true);
+    actualizarVistaPrevia_();
+    SpreadsheetApp.getActive().toast('Inventario actualizado: '+result.updatedAt,'Inventario',5);
   } finally {lock.releaseLock();}
 }
 

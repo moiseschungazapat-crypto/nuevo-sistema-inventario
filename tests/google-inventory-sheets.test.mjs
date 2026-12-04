@@ -46,13 +46,28 @@ test('prepara el panel y conserva ocultas las pestañas antiguas',async()=>{
  const result=await ensureWorkbook('sheet','token',request);
  assert.equal(result.Movimientos,7);
  const firstBatch=JSON.parse(calls.find(call=>call.url.endsWith(':batchUpdate')).options.body).requests;
+ const allRequests=calls.filter(call=>call.url.endsWith(':batchUpdate')).flatMap(call=>JSON.parse(call.options.body).requests||[]);
  assert.ok(firstBatch.some(item=>item.addSheet?.properties?.title==='Movimientos'));
  assert.equal(firstBatch.filter(item=>item.updateSheetProperties?.properties?.hidden===true).length,2);
+ assert.ok(allRequests.some(item=>item.setBasicFilter?.filter?.range?.sheetId===3));
+ assert.ok(allRequests.some(item=>item.updateSheetProperties?.properties?.sheetId===3&&item.updateSheetProperties?.properties?.gridProperties?.frozenRowCount===1));
  const valueBodies=calls.filter(call=>call.url.includes('/values:batchUpdate')).map(call=>JSON.parse(call.options.body));
  assert.ok(valueBodies.some(body=>body.data?.some(item=>item.range==="'Movimientos'!A20")));
  const preview=valueBodies.flatMap(body=>body.data||[]).find(item=>item.range==="'Movimientos'!H7:H10");
  assert.deepEqual(preview?.values,[[''],[''],[''],['']]);
  assert.ok(valueBodies.some(body=>body.data?.some(item=>item.range==="'Movimientos'!A15:H15"&&item.values?.[0]?.every(value=>value===''))));
+});
+
+test('inventario general conserva ceros y refleja entradas, salidas y productos nuevos',()=>{
+ const base={categories:[],providers:[],sites:[{id:'s1',nombre:'Central'}],minimums:[],
+  products:[{id:'p1',codigo:'H-224',nombre:'Harina',unidad_medida:'kg',controla_inventario:true}],stock:[]};
+ assert.deepEqual(referenceValues(base).inventory[0],['H-224','Harina','Central',0,'',0,'kg',0,'Sin stock']);
+ const withEntry={...base,stock:[{producto_id:'p1',sede_id:'s1',codigo:'H-224',producto:'Harina',sede:'Central',lote:'L1',cantidad:5,unidad_medida:'kg',stock_minimo:0}]};
+ assert.equal(referenceValues(withEntry).inventory[0][5],5);
+ assert.equal(referenceValues({...withEntry,stock:[{...withEntry.stock[0],cantidad:2}]}).inventory[0][5],2);
+ const withNew={...base,products:[...base.products,{id:'p2',codigo:'H-225',nombre:'Harina integral',unidad_medida:'kg',controla_inventario:true}]};
+ assert.equal(referenceValues(withNew).inventory.length,2);
+ assert.equal(referenceValues(withNew).inventory[1][5],0);
 });
 
 test('inventario actual consolida lotes por producto y sede sin sumar mínimos',()=>{

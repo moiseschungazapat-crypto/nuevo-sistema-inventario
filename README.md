@@ -12,6 +12,12 @@ Las pantallas usan un canal Realtime por página y agrupan eventos cercanos en u
 
 Google Sheets se integra mediante `exportar-google-sheets` y `sincronizar-inventario-sheets`, con sus credenciales configuradas en Supabase. Las recepciones se registran manualmente y no usan análisis de facturas con IA.
 
+### Inventario general en Google Sheets
+
+La pestaña **Inventario actual** muestra una fila por producto y sede, incluso si el artículo todavía no tiene lotes, movimientos ni mínimo: en ese caso figura con stock **0**. Incluye código, nombre, sede, lotes con stock, próximo vencimiento, cantidad, unidad, mínimo y estado. La primera fila queda fija y el encabezado permite filtrar o buscar por código, producto, sede y estado.
+
+Publica la versión actual de `sincronizar-inventario-sheets` y actualiza `google-apps-script/inventario-operativo.gs` en **Extensiones → Apps Script** de la hoja. Ejecuta una sincronización manual desde el Dashboard para aplicar el filtro y llenar el listado inicial. En la hoja, **Inventario → Activar sincronización automática** crea el activador de un minuto; si ya estaba activado, el activador existente usa la nueva lógica después de guardar el script. **Inventario → Actualizar inventario ahora** fuerza una lectura inmediata. Entradas y salidas registradas en la hoja siguen actualizándola al terminar su registro; los cambios realizados en la web o desde PowerShell aparecen en la siguiente ejecución automática, normalmente dentro de un minuto. Esta hoja es una vista de Supabase: edita saldos mediante Recepciones o Movimientos para conservar lotes y auditoría.
+
 ## Alertas de stock por Telegram
 
 La migración `supabase/migrations/202612030002_alertas_stock_telegram.sql` detecta cambios al final de cada transacción. Cuando un producto con mínimo mayor que cero pasa a stock bajo o a cero, agrega una sola alerta a `stock_alert_outbox`. Si se repone, queda habilitado un nuevo aviso para una caída posterior. Un cambio de bajo a agotado genera un aviso distinto.

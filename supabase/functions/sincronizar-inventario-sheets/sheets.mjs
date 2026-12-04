@@ -53,6 +53,7 @@ export async function ensureWorkbook(spreadsheetId,token,request=fetch){
  metadata=await get();
  const sheetMap=Object.fromEntries(metadata.sheets.map(sheet=>[sheet.properties.title,sheet.properties.sheetId]));
  const movementId=sheetMap[MOVEMENT_SHEET];
+ const inventoryId=sheetMap['Inventario actual'];
  const staticValues=[
   {range:`'${MOVEMENT_SHEET}'!A1`,values:[['LA LIGURIA S.A. — CONTROL DE INVENTARIO']]},
   {range:`'${MOVEMENT_SHEET}'!A2`,values:[['Registra una entrada o salida. El Dashboard procesa los movimientos pendientes y actualiza el stock.']]},
@@ -112,6 +113,8 @@ export async function ensureWorkbook(spreadsheetId,token,request=fetch){
  format.push({repeatCell:{range:{sheetId:movementId,startRowIndex:MOVEMENT_START_ROW-1,endRowIndex:GRID_ROWS,startColumnIndex:0,endColumnIndex:1},cell:{userEnteredFormat:{numberFormat:{type:'DATE',pattern:'dd/mm/yyyy'}}},fields:'userEnteredFormat.numberFormat'}});
  format.push({repeatCell:{range:{sheetId:movementId,startRowIndex:MOVEMENT_START_ROW-1,endRowIndex:GRID_ROWS,startColumnIndex:8,endColumnIndex:9},cell:{userEnteredFormat:{numberFormat:{type:'DATE',pattern:'dd/mm/yyyy'}}},fields:'userEnteredFormat.numberFormat'}});
  if(createdMovement)format.push({setBasicFilter:{filter:{range:{sheetId:movementId,startRowIndex:19,endRowIndex:GRID_ROWS,startColumnIndex:0,endColumnIndex:17}}}});
+ format.push({updateSheetProperties:{properties:{sheetId:inventoryId,gridProperties:{frozenRowCount:1}},fields:'gridProperties.frozenRowCount'}});
+ format.push({setBasicFilter:{filter:{range:{sheetId:inventoryId,startRowIndex:0,endRowIndex:GRID_ROWS,startColumnIndex:0,endColumnIndex:9}}}});
 
  const widths={
   'Inventario actual':[110,220,160,210,115,95,95,110,115],
@@ -140,9 +143,20 @@ export function referenceValues(data){
  const catalog=data.products.map(row=>[row.codigo,row.nombre,categories.get(String(row.categoria_id))||'Sin categoría',row.unidad_medida,row.es_perecible?'Sí':'No']);
  const providers=data.providers.map(row=>[row.nombre,row.documento||'']);
  const totals=new Map();
+ const keyFor=(code,site,unit)=>JSON.stringify([code,site,unit]);
+ const minimums=new Map((data.minimums||[]).map(row=>[JSON.stringify([String(row.producto_id),String(row.sede_id)]),Number(row.minimo)||0]));
+ // app_stock omite productos que no tienen lotes ni mínimo: crear su fila con saldo cero.
+ for(const product of data.products||[])for(const site of data.sites||[]){
+  if(product.controla_inventario===false)continue;
+  const key=keyFor(product.codigo,site.nombre,product.unidad_medida);
+  totals.set(key,{codigo:product.codigo,producto:product.nombre,sede:site.nombre,
+   unidad_medida:product.unidad_medida,cantidad:0,
+   stock_minimo:minimums.get(JSON.stringify([String(product.id),String(site.id)]))||0,
+   lotes:new Set(),vencimiento:''});
+ }
  for(const row of data.stock){
   // Se conserva F como cantidad para el formulario y el panel lateral.
-  const key=JSON.stringify([row.codigo,row.sede,row.unidad_medida]);
+  const key=keyFor(row.codigo,row.sede,row.unidad_medida);
   if(!totals.has(key))totals.set(key,{...row,cantidad:0,stock_minimo:0,lotes:new Set(),vencimiento:''});
   const total=totals.get(key),quantity=Number(row.cantidad);
   total.cantidad+=quantity;
@@ -152,7 +166,7 @@ export function referenceValues(data){
    if(row.vencimiento&&(!total.vencimiento||row.vencimiento<total.vencimiento))total.vencimiento=row.vencimiento;
   }
  }
- const inventory=Array.from(totals.values(),row=>[row.codigo,row.producto,row.sede,row.lotes.size,row.vencimiento,Number(row.cantidad.toFixed(6)),row.unidad_medida,row.stock_minimo,row.cantidad<=0?'Sin stock':row.stock_minimo>row.cantidad?'Bajo mínimo':'Normal']);
+ const inventory=Array.from(totals.values()).sort((a,b)=>a.codigo.localeCompare(b.codigo,'es')||a.sede.localeCompare(b.sede,'es')).map(row=>[row.codigo,row.producto,row.sede,row.lotes.size,row.vencimiento,Number(row.cantidad.toFixed(6)),row.unidad_medida,row.stock_minimo,row.cantidad<=0?'Sin stock':row.stock_minimo>row.cantidad?'Bajo mínimo':'Normal']);
  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Lima',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  const alerts=[];
  for(const row of totals.values()){
