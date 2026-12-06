@@ -120,7 +120,8 @@ test('la IA clasifica la pregunta y el bot toma cantidades solo de Supabase',asy
    assert.equal(options.headers.Authorization,'Bearer ai-token');
    const payload=JSON.parse(options.body);
    assert.match(payload.messages[1].content,/harina/);
-   return {ok:true,json:async()=>({success:true,result:{response:'{"kind":"producto","query":"harina"}'}})};
+   assert.equal(payload.response_format.type,'json_schema');
+   return {ok:true,json:async()=>({success:true,result:{response:{kind:'producto',query:'harina'}}})};
   }
   assert.match(JSON.parse(options.body).text,/Disponible: 7 kg\nMínimo: 10 kg/);
   return {ok:true,json:async()=>({ok:true})};
