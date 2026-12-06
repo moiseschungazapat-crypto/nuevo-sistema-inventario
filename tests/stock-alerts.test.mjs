@@ -100,8 +100,9 @@ test('comandos de reposición y detalle usan filtros distintos y respuestas úti
 test('ayuda y menú incluyen consultas de productos con stock y mínimos',()=>{
  const help=stockReply(stockCommand('/ayuda'));
  assert.match(stockReply(stockCommand('/start')),/Elige una consulta/);
- assert.equal(menuKeyboard().inline_keyboard.length,4);
+ assert.equal(menuKeyboard().inline_keyboard.length,5);
  assert.deepEqual(menuAction('inv:bajo'),{kind:'bajo',query:''});
+ assert.deepEqual(menuAction('inv:ask'),{kind:'ask'});
  assert.equal(menuAction('inv:delete'),null);
  for(const command of ['/resumen','/stock','/buscar','/producto','/bajo','/agotados','/reponer','/disponibles','/minimos','/ayuda'])
   assert.ok(help.includes(command),command);
@@ -205,8 +206,10 @@ test('al abrir el bot registra todos los comandos en el menú de Telegram',async
  assert.match(calls[2][0],/sendPhoto$/);
  assert.equal(calls[2][1].photo,'avatar-id');
  assert.equal(calls[2][1].reply_markup.inline_keyboard[0][0].callback_data,'inv:resumen');
- assert.match(calls[3][0],/setMyCommands$/);
- assert.equal(calls[3][1].commands.length,telegramCommands.length);
+ assert.match(calls[3][0],/setWebhook$/);
+ assert.deepEqual(calls[3][1].allowed_updates,['message','callback_query']);
+ assert.match(calls[4][0],/setMyCommands$/);
+ assert.equal(calls[4][1].commands.length,telegramCommands.length);
 });
 
 test('botones autorizados consultan Supabase y permiten volver al menú',async()=>{
@@ -230,5 +233,7 @@ test('botones autorizados consultan Supabase y permiten volver al menú',async()
  assert.deepEqual(calls[1],['app_consultar_stock_bot',{p_busqueda:null,p_filtro:'agotado',p_limite:12}]);
  assert.equal(calls[2][1].reply_markup.inline_keyboard[1][0].callback_data,'inv:menu');
  assert.equal((await handler(update(12345,'inv:menu'))).status,200);
- assert.ok(calls.some(([url,body])=>url.endsWith('/sendMessage')&&body.reply_markup.inline_keyboard.length===4));
+ assert.ok(calls.some(([url,body])=>url.endsWith('/sendMessage')&&body.reply_markup.inline_keyboard.length===5));
+ assert.equal((await handler(update(12345,'inv:ask'))).status,200);
+ assert.ok(calls.some(([url,body])=>url.endsWith('/sendMessage')&&body.reply_markup.force_reply===true));
 });

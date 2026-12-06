@@ -22,6 +22,7 @@ export const telegramCommands = [
 const MENU_ACTIONS = new Set(['resumen','stock','disponibles','bajo','agotados','reponer','minimos']);
 export function menuAction(data) {
   if (data === 'inv:menu') return {kind:'menu'};
+  if (data === 'inv:ask') return {kind:'ask'};
   if (typeof data !== 'string' || !data.startsWith('inv:')) return null;
   const kind=data.slice(4);
   return MENU_ACTIONS.has(kind)?{kind,query:''}:null;
@@ -33,6 +34,7 @@ export function menuKeyboard() {
     [{text:'✅ Con stock',callback_data:'inv:disponibles'},{text:'⚠️ Stock bajo',callback_data:'inv:bajo'}],
     [{text:'🔴 Agotados',callback_data:'inv:agotados'},{text:'🔄 Reponer',callback_data:'inv:reponer'}],
     [{text:'🎯 Sin mínimo',callback_data:'inv:minimos'}],
+    [{text:'🤖 Hazle una pregunta a tu asistente',callback_data:'inv:ask'}],
   ]};
 }
 
@@ -129,7 +131,8 @@ function state(row) {
 }
 
 export function stockReply(command, result) {
-  if (command.kind === 'menu') return '📦 INVENTARIO · LA LIGURIA\nElige una consulta con los botones. También puedes escribir una pregunta, por ejemplo: «¿Cuánta harina Benoti queda?»';
+  if (command.kind === 'menu') return '📦 INVENTARIO · LA LIGURIA\nElige una consulta o pulsa «Hazle una pregunta a tu asistente». También puedes escribir directamente: «¿Cuánta harina Benoti queda?»';
+  if (command.kind === 'ask') return '🤖 ¿Qué quieres saber del inventario? Escribe tu pregunta aquí. Puedes continuar la conversación después de cada respuesta.';
   if (command.kind === 'help') return [
     'Comandos del inventario (usa /menu para ver los botones):',
     '/resumen — totales de productos, bajos y agotados',

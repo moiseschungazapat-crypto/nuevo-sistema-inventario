@@ -17,10 +17,12 @@ $functionUrl = 'https://qdqzgvspqxtgbxubaywm.supabase.co/functions/v1/enviar-ale
 $result = Invoke-RestMethod -Method Post -Uri ('https://api.telegram.org/bot' + $botToken + '/setWebhook') -Body @{
     url = $functionUrl
     secret_token = $webhookSecret
-    allowed_updates = '["message"]'
+    allowed_updates = '["message","callback_query"]'
 }
 if (-not $result.ok) { throw 'Telegram no pudo registrar el webhook.' }
 $commands = @(
+    @{command='start'; description='Abrir menú de inventario'},
+    @{command='menu'; description='Mostrar botones de consultas'},
     @{command='resumen'; description='Totales del inventario'},
     @{command='stock'; description='Existencias y búsqueda por nombre'},
     @{command='buscar'; description='Buscar productos por nombre o código'},
@@ -30,8 +32,9 @@ $commands = @(
     @{command='agotados'; description='Productos sin stock'},
     @{command='reponer'; description='Productos por reponer'},
     @{command='minimos'; description='Productos sin mínimo configurado'},
+    @{command='ia'; description='Preguntar a la IA sobre inventario'},
     @{command='ayuda'; description='Todos los comandos y ejemplos'}
 )
 $menu = Invoke-RestMethod -Method Post -Uri ('https://api.telegram.org/bot' + $botToken + '/setMyCommands') -ContentType 'application/json' -Body (@{commands=$commands} | ConvertTo-Json -Depth 5 -Compress)
 if (-not $menu.ok) { throw 'El webhook quedó registrado, pero Telegram no pudo actualizar el menú de comandos.' }
-Write-Host 'Webhook registrado y menú de comandos actualizado. Prueba /ayuda y /disponibles.'
+Write-Host 'Webhook registrado con botones y menú actualizado. Prueba /start.'

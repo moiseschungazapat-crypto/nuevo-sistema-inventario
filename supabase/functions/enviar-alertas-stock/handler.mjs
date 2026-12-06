@@ -62,7 +62,7 @@ export function createHandler({createClient,env,request=fetch}) {
         :'La IA no pudo interpretar la pregunta ahora. Prueba /stock nombre o /ayuda.';
     }
    }
-   if(!text&&['menu','help','too_long','need_query','need_question','outside','clarify'].includes(command.kind))text=stockReply(command);
+   if(!text&&['menu','ask','help','too_long','need_query','need_question','outside','clarify'].includes(command.kind))text=stockReply(command);
    else if(!text){
     db ||= createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
     const {data,error}=await db.rpc('app_consultar_stock_bot',stockRequest(command));
@@ -71,7 +71,8 @@ export function createHandler({createClient,env,request=fetch}) {
     text=stockReply(command,data);
    }
    try{
-    const replyMarkup=command.kind==='menu'?menuKeyboard():resultKeyboard(command.kind);
+    const replyMarkup=command.kind==='menu'?menuKeyboard():command.kind==='ask'
+     ?{force_reply:true,input_field_placeholder:'Pregunta sobre el inventario'}:resultKeyboard(command.kind);
     let photo=null;
     if(command.kind==='menu'){
      // Reutiliza la foto del propio bot como cabecera; si Telegram no la ofrece,
@@ -113,7 +114,17 @@ export function createHandler({createClient,env,request=fetch}) {
       if(saveError)console.error('Bot context save:',saveError.code||'unknown');
      }catch(error){console.error('Bot context save:',error?.name||'unknown');}
     }
-   if(response.ok&&result.ok===true&&!callback&&['/start','/ayuda'].includes(message.text.trim().toLowerCase())){
+   if(response.ok&&result.ok===true&&!callback&&['/start','/menu','/ayuda'].includes(message.text.trim().toLowerCase())){
+    // Los webhooks antiguos solo recibían "message" y descartaban los botones.
+    // La primera apertura del menú activa también las consultas por callback.
+    try{
+     const setup=await request(`https://api.telegram.org/bot${botToken}/setWebhook`,{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({url:`${url}/functions/v1/enviar-alertas-stock`,
+       secret_token:telegramSecret,allowed_updates:['message','callback_query']}),
+     });
+     if(!setup.ok||(await setup.json()).ok!==true)console.error('Telegram webhook update failed');
+    }catch{console.error('Telegram webhook update failed');}
     // Telegram muestra este menú al escribir / en el chat. Un fallo al
     // actualizarlo no debe ocultar la respuesta de ayuda ya enviada.
     try{await request(`https://api.telegram.org/bot${botToken}/setMyCommands`,{
