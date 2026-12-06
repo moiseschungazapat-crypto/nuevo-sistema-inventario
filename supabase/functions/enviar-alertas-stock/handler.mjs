@@ -1,4 +1,4 @@
-import {interpretStockQuestion,stockCommand,stockReply,stockRequest,telegramCommands} from './stock-bot.mjs';
+import {interpretStockQuestion,menuAction,menuKeyboard,resultKeyboard,stockCommand,stockReply,stockRequest,telegramCommands} from './stock-bot.mjs';
 
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8'}});
 
@@ -19,15 +19,35 @@ export function createHandler({createClient,env,request=fetch}) {
   if(incomingTelegram){
    let update;
    try{update=await req.json();}catch{return json({error:'Mensaje inválido.'},400);}
-   const message=update?.message;
-   if(!message||String(message.chat?.id)!==String(chatId)||typeof message.text!=='string')
+   const callback=update?.callback_query;
+   const message=callback?.message||update?.message;
+   if(!message||String(message.chat?.id)!==String(chatId)
+    ||(callback?String(callback.from?.id)!==String(chatId):typeof message.text!=='string'))
     return json({ok:true,ignored:true});
-   let command=stockCommand(message.text);
-   let text;
+   if(callback){
+    // Telegram mantiene el botón en carga hasta recibir esta confirmación.
+    try{await request(`https://api.telegram.org/bot${botToken}/answerCallbackQuery`,{
+     method:'POST',headers:{'Content-Type':'application/json'},
+     body:JSON.stringify({callback_query_id:callback.id}),
+    });}catch{/* La consulta aún puede responderse. */}
+   }
+   let command=callback?menuAction(callback.data):stockCommand(message.text);
+   if(!command)return json({ok:true,ignored:true});
+   let text,db,resultForContext;
    if(command.kind==='ia'){
     try{
+     db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+     let stored=null;
+     try{
+      const {data,error}=await db.from('app_bot_chat_context')
+       .select('kind,query,items,updated_at').eq('chat_id',String(chatId)).maybeSingle();
+      if(error)console.error('Bot context read:',error.code||'unknown');
+      else stored=data;
+     }catch(error){console.error('Bot context read:',error?.name||'unknown');}
+     const previous=stored&&Date.now()-Date.parse(stored.updated_at)<24*60*60*1000
+      ?stored:null;
      command=await interpretStockQuestion(command.query,{
-      accountId:env('CLOUDFLARE_ACCOUNT_ID'),token:env('CLOUDFLARE_API_TOKEN'),request,
+      accountId:env('CLOUDFLARE_ACCOUNT_ID'),token:env('CLOUDFLARE_API_TOKEN'),previous,request,
      });
     }catch(error){
      const reason=String(error?.message||'ai_unknown');
@@ -42,20 +62,58 @@ export function createHandler({createClient,env,request=fetch}) {
         :'La IA no pudo interpretar la pregunta ahora. Prueba /stock nombre o /ayuda.';
     }
    }
-   if(!text&&['help','too_long','need_query','need_question','outside'].includes(command.kind))text=stockReply(command);
+   if(!text&&['menu','help','too_long','need_query','need_question','outside','clarify'].includes(command.kind))text=stockReply(command);
    else if(!text){
-    const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+    db ||= createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
     const {data,error}=await db.rpc('app_consultar_stock_bot',stockRequest(command));
     if(error)return json({error:'No se pudo consultar el inventario.'},503);
+    resultForContext=data;
     text=stockReply(command,data);
    }
    try{
-    const response=await request(`https://api.telegram.org/bot${botToken}/sendMessage`,{
+    const replyMarkup=command.kind==='menu'?menuKeyboard():resultKeyboard(command.kind);
+    let photo=null;
+    if(command.kind==='menu'){
+     // Reutiliza la foto del propio bot como cabecera; si Telegram no la ofrece,
+     // el menú de botones sigue funcionando como mensaje de texto.
+     try{
+      const me=await (await request(`https://api.telegram.org/bot${botToken}/getMe`)).json();
+      if(me.ok&&me.result?.id){
+       const photos=await (await request(`https://api.telegram.org/bot${botToken}/getUserProfilePhotos`,{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({user_id:me.result.id,limit:1}),
+       })).json();
+       photo=photos.ok?photos.result?.photos?.[0]?.at(-1)?.file_id:null;
+      }
+     }catch{/* Telegram puede no devolver la imagen del perfil. */}
+    }
+    const sendPhoto=command.kind==='menu'&&!!photo;
+    let response=await request(`https://api.telegram.org/bot${botToken}/${sendPhoto?'sendPhoto':'sendMessage'}`,{
      method:'POST',headers:{'Content-Type':'application/json'},
-     body:JSON.stringify({chat_id:chatId,text,reply_to_message_id:message.message_id}),
+     body:JSON.stringify({chat_id:chatId,...(sendPhoto?{photo,caption:text}:{text}),
+      ...(!callback?{reply_to_message_id:message.message_id}:{}),reply_markup:replyMarkup}),
     });
-    const result=await response.json();
-   if(response.ok&&result.ok===true&&['/start','/ayuda'].includes(message.text.trim().toLowerCase())){
+    let result=await response.json();
+    if(sendPhoto&&(!response.ok||result.ok!==true)){
+     response=await request(`https://api.telegram.org/bot${botToken}/sendMessage`,{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({chat_id:chatId,text,reply_markup:replyMarkup,
+       ...(!callback?{reply_to_message_id:message.message_id}:{})}),
+     });
+     result=await response.json();
+    }
+    if(response.ok&&result.ok===true&&resultForContext&&typeof db?.from==='function'){
+     try{
+      const items=(resultForContext.productos||[]).slice(0,20).map(({codigo,nombre})=>({codigo,nombre}));
+      const {error:saveError}=await db.from('app_bot_chat_context').upsert({
+       chat_id:String(chatId),kind:command.kind==='buscar'?'stock':command.kind,
+       query:command.query||'',items,last_message_id:callback?.message?.message_id||message.message_id,
+       updated_at:new Date().toISOString(),
+      },{onConflict:'chat_id'});
+      if(saveError)console.error('Bot context save:',saveError.code||'unknown');
+     }catch(error){console.error('Bot context save:',error?.name||'unknown');}
+    }
+   if(response.ok&&result.ok===true&&!callback&&['/start','/ayuda'].includes(message.text.trim().toLowerCase())){
     // Telegram muestra este menú al escribir / en el chat. Un fallo al
     // actualizarlo no debe ocultar la respuesta de ayuda ya enviada.
     try{await request(`https://api.telegram.org/bot${botToken}/setMyCommands`,{
