@@ -31,7 +31,12 @@ export function mountShell() {
  <div class="account"><button type="button" id="theme-toggle" class="theme-toggle" aria-label="Cambiar a modo oscuro" aria-pressed="false"><i class="fa-solid fa-moon" data-theme-icon aria-hidden="true"></i><span data-theme-label>Modo oscuro</span></button><span id="sync-state" class="sync-state">Conectando…</span><span class="user-chip"><span class="user-avatar" aria-hidden="true"><i class="fa-solid fa-user"></i></span><span class="user-copy"><span id="user-display-name">Usuario</span><span id="user-role" class="badge-blue"></span></span></span></div></header>
  <main class="content-body" id="page-content"><div class="loading">Cargando sección…</div></main>
  <footer class="app-footer">LA LIGURIA S.A. · Inventario de La Liguria</footer>
- </div></div>
+ </div>
+ <a class="inventory-assistant" href="https://t.me/LaLiguriaBot" target="_blank" rel="noopener noreferrer" aria-label="Abrir asistente de inventario en Telegram" title="Consultar inventario en Telegram">
+  <span class="inventory-assistant-icon" aria-hidden="true"><i class="fa-solid fa-robot"></i></span>
+  <span class="inventory-assistant-copy"><strong>Asistente de inventario</strong><small>Pregúntale en Telegram <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></small></span>
+ </a>
+ </div>
  <div id="notice" role="status" aria-live="polite" hidden></div>
  <dialog id="editor"><form id="editor-form"><header class="dialog-header"><h2 id="editor-title"></h2><button type="button" class="button icon-only" id="close-editor" aria-label="Cerrar">×</button></header><div id="editor-fields" class="form-grid"></div><p id="editor-error" role="alert" class="form-error"></p><footer class="dialog-footer"><button type="button" class="button" id="cancel-editor">Cancelar</button><button type="submit" class="button primary" id="save-editor">Guardar</button></footer></form></dialog>`;
  setupMotion();
