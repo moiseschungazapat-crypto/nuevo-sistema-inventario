@@ -31,6 +31,8 @@ test('la consulta del bot agrega stock real, incluye ceros y limita el acceso',a
   await db.exec(queries);
   const fresh=await readFile(new URL('../supabase/migrations/202612040001_bot_stock_actual.sql',import.meta.url),'utf8');
   await db.exec(fresh);
+  const words=await readFile(new URL('../supabase/migrations/202612060001_bot_busqueda_palabras.sql',import.meta.url),'utf8');
+  await db.exec(words);
   await db.exec('set role service_role');
   const result=(await db.query('select public.app_consultar_stock_telegram(null,false,12) as result')).rows[0].result;
   assert.equal(result.total,2);
@@ -42,6 +44,8 @@ test('la consulta del bot agrega stock real, incluye ceros y limita el acceso',a
   assert.equal(filtered.productos[0].codigo,'SAL');
   let live=(await db.query("select public.app_consultar_stock_bot('HAR','disponibles',12) as result")).rows[0].result;
   assert.equal(Number(live.productos[0].cantidad),4);
+  const spaced=(await db.query("select public.app_consultar_stock_bot('harina HAR','todos',12) as result")).rows[0].result;
+  assert.equal(spaced.coincidencias,1);
   await db.exec("reset role;update public.inventario set cantidad=7 where producto_id='33333333-3333-4333-8333-333333333333' and sede_id='11111111-1111-4111-8111-111111111111';set role service_role");
   live=(await db.query("select public.app_consultar_stock_bot('HAR','disponibles',12) as result")).rows[0].result;
   assert.equal(Number(live.productos[0].cantidad),14);
