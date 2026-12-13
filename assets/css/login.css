@@ -1513,6 +1513,7 @@ body, .login-page, html[data-theme="dark"] body, html[data-theme="dark"] .login-
     padding: clamp(30px, 4vw, 64px) 4vw 30px clamp(40px, 6vw, 100px);
     background: transparent;
     overflow: visible;
+    isolation: auto;
 }
 .brand-panel::before, .brand-panel::after,
 .brand-panel__glow, .brand-panel__grid, .brand-bottom-line,
@@ -1530,7 +1531,7 @@ body, .login-page, html[data-theme="dark"] body, html[data-theme="dark"] .login-
 .brand-message h1 span { color: #f5d090; text-shadow: 0 0 26px rgba(255, 184, 67, .32); }
 .brand-message h1::after { content: ''; display: block; width: 82px; height: 3px; margin: 20px 0 17px; border-radius: 3px; background: #ffd17a; box-shadow: 0 0 16px #fcb949; }
 .brand-message p { color: #f2f7f8; font-size: clamp(1rem, 1.5vw, 1.35rem); font-style: italic; line-height: 1.24; text-shadow: 0 3px 16px #001019; }
-.inventory-visual { flex: 1; min-height: 260px; max-height: none; margin: 0; overflow: visible; animation: none; }
+.inventory-visual { flex: 1; min-height: 260px; max-height: none; margin: 0; overflow: visible; isolation: auto; animation: none; }
 .login-bot-art {
     position: absolute;
     left: -8%;
@@ -1539,7 +1540,7 @@ body, .login-page, html[data-theme="dark"] body, html[data-theme="dark"] .login-
     width: min(80%, 560px);
     height: min(52vh, 460px);
     object-fit: contain;
-    mix-blend-mode: screen;
+    /* La ilustración ya tiene transparencia real; conserva la pantalla oscura del bot. */
     filter: drop-shadow(0 14px 28px rgba(0, 232, 241, .2));
     animation: botHover 4.5s ease-in-out infinite;
 }
