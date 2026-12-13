@@ -32,10 +32,6 @@ export function mountShell() {
  <main class="content-body" id="page-content"><div class="loading">Cargando sección…</div></main>
  <footer class="app-footer">LA LIGURIA S.A. · Inventario de La Liguria</footer>
  </div>
- <a class="inventory-assistant" href="https://t.me/LaLiguriaBot" target="_blank" rel="noopener noreferrer" aria-label="Abrir asistente de inventario en Telegram" title="Consultar inventario en Telegram">
-  <span class="inventory-assistant-icon" aria-hidden="true"><i class="fa-solid fa-robot"></i></span>
-  <span class="inventory-assistant-copy"><strong>Asistente de inventario</strong><small>Pregúntale en Telegram <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></small></span>
- </a>
  </div>
  <div id="notice" role="status" aria-live="polite" hidden></div>
  <dialog id="editor"><form id="editor-form"><header class="dialog-header"><h2 id="editor-title"></h2><button type="button" class="button icon-only" id="close-editor" aria-label="Cerrar">×</button></header><div id="editor-fields" class="form-grid"></div><p id="editor-error" role="alert" class="form-error"></p><footer class="dialog-footer"><button type="button" class="button" id="cancel-editor">Cancelar</button><button type="submit" class="button primary" id="save-editor">Guardar</button></footer></form></dialog>`;
