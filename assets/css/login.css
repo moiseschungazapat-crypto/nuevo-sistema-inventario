@@ -1661,3 +1661,136 @@ html[data-theme="dark"] .form-panel__inner { background: linear-gradient(145deg,
     .login-footer { margin-top: 19px; padding-top: 12px; }
     .login-theme-toggle { top: 10px; right: 15px; }
 }
+
+/* Movimiento ambiental del acceso. Sólo se animan luz, opacidad y transformaciones. */
+.brand-panel__glow--one,
+.brand-panel__glow--two {
+    display: block;
+    z-index: 0;
+    filter: blur(34px);
+    opacity: .42;
+    animation: loginLightDrift 12s ease-in-out infinite alternate;
+}
+.brand-panel__glow--one {
+    top: 25%;
+    left: 24%;
+    right: auto;
+    width: 260px;
+    height: 260px;
+    background: radial-gradient(circle, rgba(21, 218, 232, .22), transparent 67%);
+}
+.brand-panel__glow--two {
+    left: 2%;
+    bottom: 6%;
+    width: 240px;
+    height: 180px;
+    background: radial-gradient(circle, rgba(255, 186, 80, .19), transparent 70%);
+    animation-delay: -5s;
+}
+.brand-message h1::after {
+    transform-origin: left center;
+    animation: loginUnderline 4.5s ease-in-out infinite;
+}
+.inventory-visual .visual-orbit {
+    display: block;
+    z-index: 0;
+    top: auto;
+    left: 8%;
+    right: auto;
+    bottom: 1%;
+    width: 72%;
+    height: 23%;
+    border: 1px solid rgba(99, 240, 240, .58);
+    border-radius: 50%;
+    box-shadow: 0 0 18px rgba(43, 225, 233, .3), inset 0 0 18px rgba(43, 225, 233, .16);
+    transform: rotate(0);
+    animation: botHalo 4.5s ease-in-out infinite;
+}
+.inventory-visual .visual-orbit--two {
+    left: 15%;
+    bottom: -1%;
+    width: 58%;
+    height: 17%;
+    border-color: rgba(255, 203, 119, .68);
+    border-style: solid;
+    box-shadow: 0 0 22px rgba(250, 184, 78, .32);
+    animation-delay: -2.25s;
+}
+.login-bot-art { z-index: 1; }
+.inventory-visual .visual-signal {
+    display: block;
+    z-index: 2;
+    width: 4px;
+    height: 4px;
+    background: #b7fcfa;
+    box-shadow: 0 0 12px 3px rgba(102, 239, 240, .65);
+    animation: loginSpark 5s ease-in-out infinite;
+}
+.inventory-visual .visual-signal--one { top: 23%; left: 8%; }
+.inventory-visual .visual-signal--two { top: 56%; right: 12%; left: auto; animation-delay: -1.7s; }
+.inventory-visual .visual-signal--three { top: 12%; left: 76%; animation-delay: -3.2s; }
+.form-panel__inner::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    z-index: 0;
+    border: 1px solid rgba(126, 247, 243, .3);
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow: 0 0 22px rgba(53, 224, 234, .14);
+    animation: loginCardGlow 5s ease-in-out infinite;
+}
+.form-kicker { animation: loginIconGlow 4s ease-in-out infinite; }
+.btn-submit { position: relative; overflow: hidden; }
+.btn-submit::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 -55%;
+    width: 40%;
+    background: linear-gradient(105deg, transparent, rgba(255, 255, 255, .38), transparent);
+    transform: skewX(-22deg);
+    pointer-events: none;
+    animation: loginButtonSheen 6s ease-in-out infinite;
+}
+.btn-submit > * { position: relative; }
+
+@keyframes loginLightDrift {
+    from { transform: translate3d(-12px, 9px, 0) scale(.92); opacity: .28; }
+    to { transform: translate3d(22px, -13px, 0) scale(1.1); opacity: .58; }
+}
+@keyframes loginUnderline {
+    0%, 100% { transform: scaleX(.7); opacity: .75; }
+    50% { transform: scaleX(1.1); opacity: 1; }
+}
+@keyframes botHalo {
+    0%, 100% { transform: scale(.9); opacity: .42; }
+    50% { transform: scale(1.08); opacity: .9; }
+}
+@keyframes loginSpark {
+    0%, 100% { transform: translate3d(0, 7px, 0) scale(.5); opacity: 0; }
+    45% { transform: translate3d(8px, -8px, 0) scale(1.1); opacity: .9; }
+    70% { opacity: .4; }
+}
+@keyframes loginCardGlow {
+    0%, 100% { opacity: .35; }
+    50% { opacity: .85; }
+}
+@keyframes loginIconGlow {
+    0%, 100% { box-shadow: 0 0 9px rgba(255, 196, 83, .24); }
+    50% { box-shadow: 0 0 21px rgba(255, 196, 83, .58); }
+}
+@keyframes loginButtonSheen {
+    0%, 24% { transform: translateX(0) skewX(-22deg); opacity: 0; }
+    38% { opacity: .8; }
+    55%, 100% { transform: translateX(450%) skewX(-22deg); opacity: 0; }
+}
+@media (max-width: 800px) {
+    .inventory-visual .visual-orbit { bottom: 4%; }
+    .inventory-visual .visual-signal--three { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .brand-panel__glow, .brand-message h1::after, .inventory-visual .visual-orbit,
+    .inventory-visual .visual-signal, .form-panel__inner::after,
+    .form-kicker, .btn-submit::before { animation: none !important; }
+    .inventory-visual .visual-signal, .btn-submit::before { display: none; }
+}
