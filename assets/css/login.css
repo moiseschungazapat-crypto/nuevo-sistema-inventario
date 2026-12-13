@@ -1488,3 +1488,140 @@ html[data-theme="dark"] .form-panel__inner { border-color: rgba(111, 227, 228, .
 @media (prefers-reduced-motion: reduce) {
     .brand-panel::after, .eyebrow-dot, .visual-scan, .visual-core, .visual-core__ring, .visual-signal { animation: none !important; }
 }
+
+/* Composición de acceso basada en el almacén y LiguriaBot. */
+html, body { min-height: 100%; }
+body, .login-page, html[data-theme="dark"] body, html[data-theme="dark"] .login-page {
+    background: #03131d url('../../img/warehouse-login.webp') center center / cover fixed no-repeat;
+    color: #f4fbff;
+}
+.login-page {
+    position: relative;
+    grid-template-columns: minmax(0, 1.08fr) minmax(450px, .92fr);
+    min-height: 100svh;
+    background: transparent;
+}
+.login-page::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(90deg, rgba(0, 17, 27, .25), rgba(0, 17, 27, .13) 42%, rgba(0, 12, 22, .44));
+}
+.brand-panel {
+    min-height: 100svh;
+    padding: clamp(30px, 4vw, 64px) 4vw 30px clamp(40px, 6vw, 100px);
+    background: transparent;
+    overflow: visible;
+}
+.brand-panel::before, .brand-panel::after,
+.brand-panel__glow, .brand-panel__grid, .brand-bottom-line,
+.brand-features, .inventory-visual::before, .inventory-visual::after,
+.visual-scan, .visual-orbit, .visual-core, .visual-node,
+.visual-bar, .visual-signal, .visual-caption { display: none; }
+.brand-content { max-width: 700px; min-height: 0; margin: 0; }
+.brand-lockup { gap: 18px; }
+.brand-logo-wrap { flex-basis: 70px; width: 70px; height: 70px; border-color: rgba(255, 207, 113, .8); }
+.brand-logo-wrap::after { border-color: rgba(255, 207, 113, .45); }
+.brand-name { font-size: clamp(1.18rem, 2vw, 1.8rem); letter-spacing: .09em; }
+.brand-subtitle { color: #d9e3e6; font-size: .7rem; letter-spacing: .19em; text-transform: uppercase; }
+.brand-message { margin-top: clamp(36px, 6vh, 75px); }
+.brand-message h1 { margin: 0; font-size: clamp(2.6rem, 4.1vw, 4.4rem); line-height: 1.03; text-shadow: 0 5px 28px rgba(0,0,0,.48); }
+.brand-message h1 span { color: #f5d090; text-shadow: 0 0 26px rgba(255, 184, 67, .32); }
+.brand-message h1::after { content: ''; display: block; width: 82px; height: 3px; margin: 20px 0 17px; border-radius: 3px; background: #ffd17a; box-shadow: 0 0 16px #fcb949; }
+.brand-message p { color: #f2f7f8; font-size: clamp(1rem, 1.5vw, 1.35rem); font-style: italic; line-height: 1.24; text-shadow: 0 3px 16px #001019; }
+.inventory-visual { flex: 1; min-height: 260px; max-height: none; margin: 0; overflow: visible; animation: none; }
+.login-bot-art {
+    position: absolute;
+    left: -8%;
+    bottom: -60px;
+    display: block;
+    width: min(80%, 560px);
+    height: min(52vh, 460px);
+    object-fit: contain;
+    mix-blend-mode: screen;
+    filter: drop-shadow(0 14px 28px rgba(0, 232, 241, .2));
+    animation: botHover 4.5s ease-in-out infinite;
+}
+.bot-conversation { position: absolute; z-index: 3; left: min(48%, 440px); bottom: clamp(48px, 8vh, 110px); display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
+.bot-speech { position: relative; padding: 14px 21px; border: 1px solid rgba(83, 243, 245, .88); border-radius: 23px 23px 23px 4px; background: rgba(4, 37, 49, .78); box-shadow: 0 0 20px rgba(0, 224, 230, .35), inset 0 0 16px rgba(0, 220, 229, .1); color: #fff; font-size: 1rem; line-height: 1.2; backdrop-filter: blur(10px); animation: speechGlow 3.2s ease-in-out infinite; }
+.bot-telegram { display: inline-flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 20px 8px 9px; border: 1px solid #58eef1; border-radius: 40px; background: rgba(3, 37, 50, .87); box-shadow: 0 0 18px rgba(0, 219, 232, .37), inset 0 0 12px rgba(0, 220, 229, .1); color: white; text-decoration: none; font-weight: 800; white-space: nowrap; transition: transform .2s ease, box-shadow .2s ease; }
+.bot-telegram:hover { transform: translateY(-3px); box-shadow: 0 0 28px rgba(0, 219, 232, .65); }
+.bot-telegram i { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #18a8df; font-size: 1.4rem; }
+.bot-telegram small { display: block; margin-top: 2px; color: #bde4e9; text-align: center; font-size: .54rem; letter-spacing: .27em; }
+
+.form-panel, html[data-theme="dark"] .form-panel { z-index: 1; min-height: 100svh; padding: 64px clamp(24px, 5vw, 85px) 34px 10px; background: transparent; }
+.form-panel::before { display: none; }
+.form-panel__inner, html[data-theme="dark"] .form-panel__inner {
+    max-width: 510px;
+    padding: clamp(28px, 3.3vw, 52px);
+    border: 1px solid rgba(91, 235, 242, .75);
+    border-radius: 34px;
+    background: linear-gradient(145deg, rgba(27, 53, 66, .84), rgba(2, 28, 42, .9));
+    box-shadow: 0 0 28px rgba(34, 223, 233, .26), inset 0 1px rgba(255,255,255,.16), 0 30px 70px rgba(0,0,0,.28);
+    color: #f9fdff;
+    backdrop-filter: blur(20px);
+}
+.form-heading { text-align: center; margin-bottom: 26px; }
+.form-kicker { justify-content: center; width: 48px; height: 48px; margin: 0 auto 14px; border: 1px solid #f2cb83; border-radius: 14px; color: #ffe0a3; font-size: 1.25rem; box-shadow: 0 0 17px rgba(255, 196, 83, .36); }
+.form-heading h2, html[data-theme="dark"] .form-heading h2 { color: white; font-size: clamp(1.65rem, 2.2vw, 2.15rem); letter-spacing: -.035em; }
+.form-heading p { display: none; }
+.login-steps { justify-content: center; color: #a7c3ca; }
+.login-step.active, html[data-theme="dark"] .login-step.active { color: #f4ddad; }
+.login-step.active i, html[data-theme="dark"] .login-step.active i { background: #b67c2d; border-color: #ffcd6a; }
+.form-group label, html[data-theme="dark"] .form-group label { color: #f3fbfc; font-size: .89rem; }
+.input-icon-wrapper input, html[data-theme="dark"] .input-icon-wrapper input { border: 1px solid rgba(166, 218, 225, .64); border-radius: 12px; background: rgba(29, 64, 78, .78); color: white; box-shadow: inset 0 2px 10px rgba(0,0,0,.13); }
+.input-icon-wrapper input::placeholder, html[data-theme="dark"] .input-icon-wrapper input::placeholder { color: #a7bec6; }
+.input-icon-wrapper input:focus, html[data-theme="dark"] .input-icon-wrapper input:focus { border-color: #66e6e9; background: rgba(32, 75, 88, .9); box-shadow: 0 0 0 4px rgba(73, 224, 231, .12), 0 0 16px rgba(73, 224, 231, .16); }
+.input-icon { color: #c4e7e8; }
+.secure-note, .secure-note i { color: #9bc4c9; }
+.btn-link, html[data-theme="dark"] .btn-link { color: #87e5ea; }
+.btn-link:hover, html[data-theme="dark"] .btn-link:hover { color: #c9fdff; }
+.btn-submit { margin-top: 24px; border: 1px solid #ffe1a4; border-radius: 14px; background: linear-gradient(180deg, #ffdfa0, #d9993c 75%, #c8892b); color: #1d2022; font-size: 1.1rem; font-weight: 800; box-shadow: 0 0 24px rgba(255, 181, 54, .45), inset 0 1px #fff1cb; }
+.btn-submit:hover:not(:disabled) { background: linear-gradient(180deg, #ffebbc, #e6ab51 75%, #d69635); box-shadow: 0 0 30px rgba(255, 191, 68, .7); }
+.form-security { justify-content: center; color: #d1e6e9; }
+.form-security i { color: #71e2dd; }
+.login-footer { color: #aac1c5; text-align: center; }
+.login-theme-toggle, html[data-theme="dark"] .login-theme-toggle { top: 18px; right: 22px; border-color: rgba(109, 225, 226, .4); background: rgba(5, 39, 53, .68); color: #e2f9fa; }
+.login-theme-toggle i { color: #ffd58c; }
+.status-badge.neutral { display: none; }
+.form-panel:has(form[aria-busy="true"]) .status-badge.neutral { display: flex; }
+.status-badge.danger, .status-badge.success { background: rgba(7, 42, 53, .87); color: #e9f6f6; }
+html[data-theme="dark"] .login-page::before { background: linear-gradient(90deg, rgba(0, 9, 17, .43), rgba(0, 13, 24, .24) 42%, rgba(0, 7, 15, .58)); }
+html[data-theme="dark"] .form-panel__inner { background: linear-gradient(145deg, rgba(17, 42, 57, .91), rgba(0, 19, 32, .95)); }
+
+@keyframes botHover { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-13px); } }
+@keyframes speechGlow { 0%, 100% { box-shadow: 0 0 15px rgba(0, 224, 230, .25); } 50% { box-shadow: 0 0 29px rgba(0, 224, 230, .6); } }
+@media (max-width: 1100px) {
+    .login-page { grid-template-columns: minmax(0, 1fr) minmax(400px, .95fr); }
+    .brand-panel { padding-left: 35px; }
+    .bot-conversation { left: 40%; bottom: 46px; }
+    .login-bot-art { left: -10%; width: 85%; }
+    .form-panel { padding-right: 25px; }
+}
+@media (max-width: 800px) {
+    .login-page { display: block; }
+    .brand-panel { display: block; min-height: 350px; height: 350px; padding: 24px 22px 0; overflow: hidden; }
+    .brand-content { height: 100%; }
+    .brand-logo-wrap { width: 48px; height: 48px; flex-basis: 48px; }
+    .brand-name { font-size: .95rem; }.brand-subtitle { font-size: .53rem; }
+    .brand-message { margin-top: 25px; }.brand-message h1 { font-size: clamp(2rem, 7vw, 3rem); }
+    .brand-message h1::after { margin: 10px 0; }.brand-message p { font-size: .91rem; }
+    .inventory-visual { position: absolute; right: 0; bottom: -40px; width: 54%; height: 270px; min-height: 0; }
+    .login-bot-art { left: 0; bottom: 0; width: 100%; height: 100%; }
+    .bot-conversation { left: 22px; bottom: 12px; }.bot-speech { display: none; }
+    .bot-telegram { min-height: 42px; padding: 5px 12px 5px 5px; font-size: .72rem; }.bot-telegram i { width: 30px; height: 30px; font-size: 1rem; }
+    .form-panel, html[data-theme="dark"] .form-panel { min-height: auto; padding: 6px 16px 28px; }
+    .form-panel__inner, html[data-theme="dark"] .form-panel__inner { max-width: 510px; padding: 27px; }
+    .mobile-brand { display: none; }
+    .login-theme-toggle { top: -322px; right: 17px; }
+}
+@media (max-width: 420px) {
+    .brand-panel { height: 310px; min-height: 310px; padding: 18px 15px 0; }
+    .brand-message h1 { font-size: 1.9rem; }.brand-message p { max-width: 215px; font-size: .78rem; }
+    .inventory-visual { width: 56%; height: 225px; bottom: -35px; }
+    .bot-conversation { left: 15px; bottom: 8px; }
+    .form-panel__inner, html[data-theme="dark"] .form-panel__inner { padding: 25px 19px; border-radius: 23px; }
+    .login-theme-toggle { top: -287px; right: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .login-bot-art, .bot-speech { animation: none !important; } }

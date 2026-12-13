@@ -10,7 +10,7 @@ const server=createServer(async(req,res)=>{
   if(name==='/')name='/index.html';
   if(!extname(name))name+='.html';
   const path=resolve(root,'.'+name);
-  const type={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.webmanifest':'application/manifest+json'}[extname(path)];
+  const type={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json'}[extname(path)];
   if(!path.startsWith(root+sep)||!type||name.startsWith('/tests/')||name.startsWith('/node_modules/')){res.writeHead(404).end();return;}
   const content=await readFile(path);res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store'});res.end(content);
  }catch{res.writeHead(404).end('No encontrado');}
