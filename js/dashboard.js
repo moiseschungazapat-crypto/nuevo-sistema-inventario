@@ -9,7 +9,7 @@ function setupWelcomeVoice(session) {
  if (!speech || !Utterance || !actions) return;
 
  const firstName = String(session.profile.nombre || '').trim().match(/^\p{L}+/u)?.[0]?.slice(0, 30);
- const greeting = firstName ? `Bienvenido, ${firstName}. Tu inventario está listo.` : 'Bienvenido. Tu inventario está listo.';
+ const greeting = firstName ? `¡Hola, ${firstName}! Qué gusto verte. ¡Tu inventario está listo!` : '¡Hola! Qué gusto verte. ¡Tu inventario está listo!';
  const button = document.createElement('button');
  button.type = 'button';
  button.className = 'button small';
@@ -22,11 +22,14 @@ function setupWelcomeVoice(session) {
   speech.cancel();
   const utterance = new Utterance(greeting);
   utterance.lang = 'es-PE';
-  utterance.rate = .96;
-  utterance.pitch = 1.03;
+  utterance.rate = 1.08;
+  utterance.pitch = 1.18;
   const voices = speech.getVoices();
-  utterance.voice = voices.find(voice => voice.lang?.toLowerCase() === 'es-pe')
-   || voices.find(voice => voice.lang?.toLowerCase().startsWith('es-')) || null;
+  const spanishVoices = voices.filter(voice => voice.lang?.toLowerCase().startsWith('es'));
+  utterance.voice = spanishVoices.find(voice => /natural|neural/i.test(voice.name) && voice.lang?.toLowerCase() === 'es-pe')
+   || spanishVoices.find(voice => /natural|neural|google/i.test(voice.name))
+   || spanishVoices.find(voice => voice.lang?.toLowerCase() === 'es-pe')
+   || spanishVoices[0] || null;
   const label = button.querySelector('span');
   utterance.onstart = () => { label.textContent = 'Reproduciendo…'; };
   utterance.onend = utterance.onerror = () => { label.textContent = 'Escuchar bienvenida'; };
