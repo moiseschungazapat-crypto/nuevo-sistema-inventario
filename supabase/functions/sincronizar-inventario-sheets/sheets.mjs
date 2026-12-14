@@ -94,10 +94,37 @@ export async function ensureWorkbook(spreadsheetId,token,request=fetch){
  format.push({repeatCell:{range:{sheetId:movementId,startRowIndex:16,endRowIndex:17,startColumnIndex:0,endColumnIndex:8},cell:{userEnteredFormat:{backgroundColor:{red:.9,green:.97,blue:.91},textFormat:{bold:true,foregroundColor:{red:.03,green:.38,blue:.15}},verticalAlignment:'MIDDLE'}},fields:'userEnteredFormat'}});
  format.push({repeatCell:{range:{sheetId:movementId,startRowIndex:18,endRowIndex:19,startColumnIndex:0,endColumnIndex:17},cell:{userEnteredFormat:{backgroundColor:{red:.06,green:.14,blue:.22},textFormat:{bold:true,foregroundColor:{red:1,green:1,blue:1}},verticalAlignment:'MIDDLE'}},fields:'userEnteredFormat'}});
  format.push({repeatCell:{range:{sheetId:movementId,startRowIndex:19,endRowIndex:20,startColumnIndex:0,endColumnIndex:17},cell:{userEnteredFormat:{backgroundColor:{red:.22,green:.4,blue:.57},textFormat:{bold:true,foregroundColor:{red:1,green:1,blue:1}},wrapStrategy:'WRAP',horizontalAlignment:'CENTER',verticalAlignment:'MIDDLE'}},fields:'userEnteredFormat'}});
+ // Identidad visual del formulario: solo cambia estilos; las celdas y sus validaciones siguen en su lugar.
+ const color=hex=>({red:parseInt(hex.slice(1,3),16)/255,green:parseInt(hex.slice(3,5),16)/255,blue:parseInt(hex.slice(5,7),16)/255});
+ const paint=(r0,r1,c0,c1,bg,fg,bold=false,size=10)=>format.push({repeatCell:{
+  range:{sheetId:movementId,startRowIndex:r0,endRowIndex:r1,startColumnIndex:c0,endColumnIndex:c1},
+  cell:{userEnteredFormat:{backgroundColor:color(bg),textFormat:{foregroundColor:color(fg),bold,fontSize:size},verticalAlignment:'MIDDLE'}},
+  fields:'userEnteredFormat.backgroundColor,userEnteredFormat.textFormat,userEnteredFormat.verticalAlignment',
+ }});
+ paint(0,17,0,8,'#0B2933','#D8EAEC');
+ paint(0,1,0,8,'#08232D','#FFFFFF',true,16);
+ paint(1,2,0,8,'#123A43','#B8D2D4');
+ paint(3,4,0,8,'#103B44','#F1C27B',true,14);
+ paint(5,13,0,2,'#123E47','#F1F7F7',true);
+ paint(5,13,2,4,'#F6FAFA','#14333D');
+ paint(5,6,5,8,'#0F4148','#F1C27B',true);
+ paint(6,10,5,7,'#123E47','#E7F2F2',true);
+ paint(6,10,7,8,'#EAF5F3','#13363A',true,11);
+ paint(8,9,7,8,'#F6E4BD','#17343A',true,12);
+ paint(11,13,5,7,'#123E47','#E7F2F2',true);
+ paint(11,13,7,8,'#F6FAFA','#14333D');
+ paint(14,15,0,8,'#0B2933','#D8EAEC');
+ paint(16,17,0,8,'#E3F3E9','#176B32',true);
+ paint(18,19,0,17,'#08232D','#F1C27B',true);
+ paint(19,20,0,17,'#0F4148','#FFFFFF',true);
+ const line=color('#3DA6A6');
+ format.push({updateBorders:{range:{sheetId:movementId,startRowIndex:5,endRowIndex:13,startColumnIndex:2,endColumnIndex:4},top:{style:'SOLID',color:line},bottom:{style:'SOLID',color:line},left:{style:'SOLID',color:line},right:{style:'SOLID',color:line},innerHorizontal:{style:'SOLID',color:color('#C5E0DF')}}});
+ format.push({updateBorders:{range:{sheetId:movementId,startRowIndex:5,endRowIndex:13,startColumnIndex:5,endColumnIndex:8},top:{style:'SOLID',color:line},bottom:{style:'SOLID',color:line},left:{style:'SOLID',color:line},right:{style:'SOLID',color:line}}});
  format.push({updateDimensionProperties:{range:{sheetId:movementId,dimension:'ROWS',startIndex:0,endIndex:1},properties:{pixelSize:44},fields:'pixelSize'}});
  format.push({updateDimensionProperties:{range:{sheetId:movementId,dimension:'ROWS',startIndex:3,endIndex:4},properties:{pixelSize:34},fields:'pixelSize'}});
  format.push({updateDimensionProperties:{range:{sheetId:movementId,dimension:'ROWS',startIndex:14,endIndex:15},properties:{pixelSize:38},fields:'pixelSize'}});
  format.push({updateDimensionProperties:{range:{sheetId:movementId,dimension:'ROWS',startIndex:19,endIndex:20},properties:{pixelSize:42},fields:'pixelSize'}});
+ format.push({updateDimensionProperties:{range:{sheetId:movementId,dimension:'ROWS',startIndex:5,endIndex:13},properties:{pixelSize:34},fields:'pixelSize'}});
  const movementWidths=[110,190,175,125,220,95,95,185,125,230,115,260,220,160,240,150,150];
  movementWidths.forEach((pixelSize,index)=>format.push({updateDimensionProperties:{range:{sheetId:movementId,dimension:'COLUMNS',startIndex:index,endIndex:index+1},properties:{pixelSize},fields:'pixelSize'}}));
  format.push({updateDimensionProperties:{range:{sheetId:movementId,dimension:'COLUMNS',startIndex:12,endIndex:14},properties:{hiddenByUser:true},fields:'hiddenByUser'}});

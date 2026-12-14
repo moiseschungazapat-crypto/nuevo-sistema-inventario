@@ -73,36 +73,41 @@ function abrirPanelInventario(soloMostrar) {
   if (soloMostrar !== true) retirarBotonesVisuales_();
   const html = HtmlService.createHtmlOutput(`
     <style>
-      :root{font-family:Arial,sans-serif;color:#172435;color-scheme:light;background:#fff}
+      :root{font-family:Arial,sans-serif;color:#f4f8fa;color-scheme:dark;background:#071e27}
       *{box-sizing:border-box}[hidden]{display:none!important}
-      body{margin:0;padding:18px;background:#fff}
-      .top{display:flex;align-items:center;gap:10px;margin-bottom:16px}
-      .mark{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#103649;color:#fff;font-size:19px}
-      h1{margin:0;font-size:16px;color:#172435}p{margin:3px 0 0;color:#66758a;font-size:12px}
-      .summary{display:grid;gap:9px;padding:13px;margin-bottom:16px;border-radius:11px;background:#eef3f7;font-size:12px}
-      .row{display:flex;justify-content:space-between;gap:12px}.row span{color:#66758a}.row strong{text-align:right}
-      button{width:100%;display:flex;align-items:center;justify-content:center;gap:9px;padding:13px 14px;border:0;border-radius:10px;color:#fff;font:600 13px Arial,sans-serif;cursor:pointer;transition:transform .18s ease,background-color .18s ease,box-shadow .18s ease}
-      button:hover,button:focus-visible{transform:translateY(-2px) scale(1.01);box-shadow:0 10px 22px rgba(15,52,70,.28)}
-      button:active{transform:translateY(1px) scale(.98)}button:disabled{cursor:wait;opacity:.72;transform:none}
-      .register{background:#103649;box-shadow:0 6px 14px rgba(15,52,70,.2)}.register:hover{background:#164b63}
-      .clear{margin-top:10px;background:#ed762d;box-shadow:0 6px 14px rgba(237,118,45,.2)}.clear:hover{background:#f58b49}
-      .hint{display:flex;align-items:center;justify-content:center;gap:5px;margin:10px 0 14px;color:#66758a;font-size:11px}
-      .status{min-height:46px;display:grid;place-items:center;margin-top:14px;padding:10px;border-radius:9px;background:#e7f7ec;color:#176b32;text-align:center;font-size:12px}
-      .status.error{background:#fdecec;color:#b42318}.spinner{width:15px;height:15px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+      body{margin:0;min-height:100vh;padding:0 14px 20px;background:radial-gradient(circle at 110% -8%,#14505a 0,transparent 48%),linear-gradient(160deg,#0b2d36,#071e27 74%);font-size:12px}
+      .top{display:flex;align-items:center;gap:12px;margin:0 -14px 16px;padding:20px 15px 18px;border-bottom:1px solid #2e6a70;background:linear-gradient(125deg,#08232d,#0d3841)}
+      .mark{display:grid;place-items:center;flex:none;width:40px;height:40px;border:1px solid #d9a066;border-radius:11px;background:#123944;color:#edbd79;font-size:22px}
+      .brand{display:block;margin-bottom:4px;color:#f1c588;font-size:10px;font-weight:700;letter-spacing:.12em}
+      h1{margin:0;font-size:17px;line-height:1.2;color:#fff}p{margin:5px 0 0;color:#abc6c9;font-size:11px;line-height:1.4}
+      .section-title{margin:0 0 9px;color:#e4b978;font-size:10px;font-weight:700;letter-spacing:.13em;text-transform:uppercase}
+      .summary{padding:12px;margin-bottom:14px;border:1px solid #367078;border-radius:12px;background:rgba(3,23,31,.48);box-shadow:inset 0 1px rgba(255,255,255,.05)}
+      .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;min-width:0;padding:8px 1px;border-bottom:1px solid rgba(117,179,181,.18)}
+      .row:last-child{border-bottom:0}.row span{flex:none;color:#b7d0d1}.row strong{min-width:0;color:#fff;text-align:right;overflow-wrap:anywhere;font-weight:700}
+      .stock-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+      .stock-card{min-width:0;padding:11px 9px;border:1px solid #376c70;border-radius:9px;background:rgba(24,78,82,.36);text-align:center}
+      .stock-card span{display:block;color:#b7d0d1;font-size:10px}.stock-card strong{display:block;margin-top:6px;color:#fff;font-size:19px;line-height:1.1;overflow-wrap:anywhere}
+      .stock-card.after{border-color:#e3b76d;background:linear-gradient(140deg,rgba(145,105,47,.25),rgba(37,67,62,.36))}.stock-card.after strong{color:#f2c781}
+      button{width:100%;display:flex;align-items:center;justify-content:center;gap:9px;padding:13px 10px;border:1px solid transparent;border-radius:9px;font:700 12px Arial,sans-serif;cursor:pointer;transition:transform .18s ease,background-color .18s ease,box-shadow .18s ease}
+      button:hover,button:focus-visible{transform:translateY(-2px);box-shadow:0 9px 18px rgba(0,0,0,.25)}
+      button:focus-visible{outline:2px solid #7fe7df;outline-offset:2px}button:active{transform:translateY(1px)}button:disabled{cursor:wait;opacity:.7;transform:none}
+      .register{background:linear-gradient(#f6d18a,#dca951);color:#112d32;box-shadow:0 5px 16px rgba(201,151,65,.2)}.register:hover{background:#f6cf84}
+      .clear{margin-top:10px;border-color:#6eaaad;background:transparent;color:#d8eef0}.clear:hover{background:#12404a}
+      .status{min-height:42px;display:grid;place-items:center;margin-top:14px;padding:10px 12px;border:1px solid #34746b;border-radius:9px;background:#103e3d;color:#c3efe2;text-align:center;font-size:11px;line-height:1.45}
+      .status.error{border-color:#b75b5b;background:#4b252b;color:#ffe4df}.spinner{width:15px;height:15px;border:2px solid rgba(10,40,45,.28);border-top-color:#103649;border-radius:50%;animation:spin .7s linear infinite}
       @keyframes spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){button{transition:none}.spinner{animation:none}}
     </style>
-    <div class="top"><div class="mark">▦</div><div><h1>Movimiento de inventario</h1><p>Revisa los datos antes de confirmar</p></div></div>
+    <div class="top"><div class="mark">▦</div><div><span class="brand">LA LIGURIA S.A.</span><h1>Registro de inventario</h1><p>Confirma los datos del movimiento</p></div></div>
     <div class="summary">
+      <div class="section-title">Movimiento de stock</div>
       <div class="row"><span>Tipo</span><strong id="tipo">—</strong></div>
       <div class="row"><span>Producto</span><strong id="producto">—</strong></div>
       <div class="row"><span>Cantidad</span><strong id="cantidad">—</strong></div>
-      <div class="row"><span>Stock actual</span><strong id="stock">—</strong></div>
-      <div class="row"><span>Stock después</span><strong id="despues">—</strong></div>
+      <div class="stock-grid"><div class="stock-card"><span>Stock actual</span><strong id="stock">—</strong></div><div class="stock-card after"><span>Stock después</span><strong id="despues">—</strong></div></div>
       <div class="row" id="costo-row" hidden><span>Costo unitario</span><strong id="costo">—</strong></div>
       <div class="row" id="total-costo-row" hidden><span>Total entrada</span><strong id="total-costo">—</strong></div>
     </div>
     <button class="register" id="registrar" type="button"><span>✓</span><span>Registrar movimiento</span></button>
-    <div class="hint"><span>↖</span><span>Pasa el mouse para ver la animación</span></div>
     <button class="clear" id="limpiar" type="button"><span>↻</span><span>Limpiar formulario</span></button>
     <div class="status" id="estado" aria-live="polite">Cargando los datos de la hoja…</div>
     <script>
@@ -145,7 +150,7 @@ function retirarBotonesVisuales_() {
   hoja.getImages()
     .filter(imagen => String(imagen.getAltTextTitle() || '').indexOf('Inventario:') === 0)
     .forEach(imagen => imagen.remove());
-  hoja.getRange('A15:H15').clearContent().clearDataValidations().setBackground('#F5F7FA');
+  hoja.getRange('A15:H15').clearContent().clearDataValidations().setBackground('#0B2933');
   hoja.setRowHeight(15, 28);
 }
 
@@ -492,10 +497,10 @@ function actualizarCamposCosto_() {
   const entrada=texto_(hoja.getRange(INVENTARIO_CONFIG.celdas.tipo).getValue())==='Entrada';
   hoja.getRange('F12').setValue(entrada?'Costo unitario (S/)':'');
   hoja.getRange('F13').setValue(entrada?'Total de entrada (S/)':'');
-  hoja.getRange(INVENTARIO_CONFIG.celdas.costo).setBackground(entrada?'#FFF7DB':'#FFFFFF').setNumberFormat('0.00##').setNote(entrada?'Costo por kg, litro o unidad base. Obligatorio para entradas.':'');
-  hoja.getRange(INVENTARIO_CONFIG.celdas.totalCosto).setNumberFormat('0.00').setBackground(entrada?'#E5F6E9':'#FFFFFF');
+  hoja.getRange(INVENTARIO_CONFIG.celdas.costo).setBackground(entrada?'#FFF8E9':'#F6FAFA').setNumberFormat('0.00##').setNote(entrada?'Costo por kg, litro o unidad base. Obligatorio para entradas.':'');
+  hoja.getRange(INVENTARIO_CONFIG.celdas.totalCosto).setNumberFormat('0.00').setBackground(entrada?'#E3F3E9':'#F6FAFA');
   if(!entrada)hoja.getRangeList([INVENTARIO_CONFIG.celdas.costo,INVENTARIO_CONFIG.celdas.totalCosto]).clearContent();
-  hoja.getRange('P20:Q20').setValues([['Costo unitario (S/)','Total entrada (S/)']]).setBackground('#386691').setFontColor('#FFFFFF').setFontWeight('bold').setWrap(true);
+  hoja.getRange('P20:Q20').setValues([['Costo unitario (S/)','Total entrada (S/)']]).setBackground('#0F4148').setFontColor('#FFFFFF').setFontWeight('bold').setWrap(true);
   hoja.setColumnWidths(16,2,150);
 }
 
