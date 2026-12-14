@@ -1794,3 +1794,71 @@ html[data-theme="dark"] .form-panel__inner { background: linear-gradient(145deg,
     .form-kicker, .btn-submit::before { animation: none !important; }
     .inventory-visual .visual-signal, .btn-submit::before { display: none; }
 }
+
+/* Móvil: marca y bot compactos; el formulario aparece en la primera pantalla. */
+@media (max-width: 600px) {
+    body, .login-page, html[data-theme="dark"] body, html[data-theme="dark"] .login-page {
+        background-attachment: scroll;
+        background-position: center top;
+    }
+    .login-page::before, html[data-theme="dark"] .login-page::before {
+        background: linear-gradient(180deg, rgba(0, 17, 27, .54), rgba(0, 17, 27, .22) 28%, rgba(0, 12, 22, .7) 72%);
+    }
+    .brand-panel {
+        height: 202px;
+        min-height: 202px;
+        padding: 16px 15px 0;
+    }
+    .brand-lockup { width: calc(100% - 55px); gap: 10px; }
+    .brand-logo-wrap { width: 43px; height: 43px; flex-basis: 43px; }
+    .brand-wordmark { min-width: 0; }
+    .brand-name { font-size: .83rem; letter-spacing: .07em; white-space: nowrap; }
+    .brand-subtitle { display: none; }
+    .brand-message { margin-top: 22px; }
+    .brand-message h1 { max-width: 62%; font-size: clamp(1.5rem, 6.6vw, 1.9rem); line-height: 1.08; }
+    .brand-message h1::after { width: 55px; height: 2px; margin: 8px 0 7px; }
+    .brand-message p { max-width: 59%; margin: 0; font-size: .72rem; line-height: 1.25; }
+    .brand-message p br { display: none; }
+    .inventory-visual { right: 4px; bottom: -8px; width: 43%; height: 151px; }
+    .login-bot-art { left: 0; width: 100%; height: 100%; }
+    .inventory-visual .visual-orbit { bottom: 9%; }
+    .form-panel, html[data-theme="dark"] .form-panel {
+        min-height: 0;
+        padding: 0 13px max(16px, env(safe-area-inset-bottom));
+    }
+    .form-panel__inner, html[data-theme="dark"] .form-panel__inner {
+        max-width: 480px;
+        margin: -7px auto 0;
+        padding: 20px 19px 17px;
+        border-radius: 22px;
+    }
+    .login-theme-toggle, html[data-theme="dark"] .login-theme-toggle {
+        top: -190px;
+        right: 15px;
+        width: 42px;
+        height: 42px;
+        min-height: 42px;
+        padding: 0;
+    }
+    .login-theme-toggle [data-theme-label] { display: none; }
+    .form-heading { margin-bottom: 13px; }
+    .form-kicker { width: 35px; height: 35px; margin-bottom: 8px; font-size: .98rem; }
+    .form-heading h2, html[data-theme="dark"] .form-heading h2 { font-size: 1.36rem; }
+    .login-steps { gap: 8px; margin-bottom: 15px; font-size: .66rem; }
+    .login-step { gap: 6px; }
+    .login-step i { width: 26px; height: 26px; font-size: .6rem; }
+    .steps-connector { width: 19px; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { margin-bottom: 6px; }
+    .input-icon-wrapper input { height: 47px; font-size: 16px; }
+    .form-options { margin-top: 8px; }
+    .btn-submit { min-height: 47px; margin-top: 15px; padding: 10px 16px; font-size: .96rem; }
+    .form-security { margin-top: 14px; }
+    .login-footer { margin-top: 20px; padding-top: 12px; }
+}
+@media (max-width: 360px) {
+    .brand-message h1 { font-size: 1.45rem; }
+    .brand-message p { font-size: .68rem; }
+    .inventory-visual { width: 41%; }
+    .form-panel__inner, html[data-theme="dark"] .form-panel__inner { padding-inline: 15px; }
+}

@@ -243,3 +243,11 @@ body:has(.inventory-assistant) .notice{bottom:110px}
 @media(max-width:768px){.inventory-assistant{right:8px;bottom:max(8px,env(safe-area-inset-bottom))}.inventory-assistant-image{width:70px;height:70px}.inventory-assistant-copy{padding:9px 11px}.inventory-assistant-copy strong{font-size:12px}.inventory-assistant-copy small{font-size:10px}body:has(.inventory-assistant) .notice{bottom:90px}}
 @media(max-width:380px){.inventory-assistant-image{width:60px;height:60px}.inventory-assistant-copy small{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.inventory-assistant-image{animation:none;transition:none}}
+
+/* En móvil, mantener la salida visible y desplazar únicamente las opciones. */
+@media(max-width:768px){
+  .sidebar{height:100vh;height:100dvh;overflow:hidden}
+  .sidebar-brand,.sidebar-footer{flex-shrink:0}
+  .sidebar-menu{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+  .sidebar-footer{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+}
