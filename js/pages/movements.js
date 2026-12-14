@@ -15,7 +15,7 @@ export async function movementsPage(root,access,report=false){
  root.innerHTML=heading(report?'Reportes':'Movimientos',report?'Consulta y exporta el Inventario de La Liguria y sus movimientos. Fechas expresadas en hora de Lima.':'Historial auditable de entradas, salidas y ajustes del Inventario de La Liguria.',
  report?'<button class="button" id="export-stock">Existencias en Excel</button><button class="button primary" id="export-movements">Movimientos en Excel</button>':(canWrite?'<a class="button" href="recepciones.html">Registrar recepción</a><button class="button primary" id="new-movement">+ Registrar salida</button>':''))+
  '<section class="panel"><div class="toolbar filters"><label>Producto<select id="product"></select></label><label>Sede operativa<select id="site"></select></label><label>Tipo<select id="type"><option value="">Todos</option>'+Object.entries(labels).filter(([key])=>key!=='traslado').map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label><label>Desde<input type="date" id="from"></label><label>Hasta<input type="date" id="to"></label><button id="refresh" class="button">Actualizar</button></div><div id="results"></div><div id="pager" class="pagination"></div></section>'+
- (!report&&canWrite?'<details id="other-operations" class="panel reception-optional"><summary>Otras operaciones</summary><p class="muted">Las compras y entregas de proveedores se registran en Recepciones y aparecen automáticamente en este historial. No vuelvas a registrar su entrada aquí.</p><div class="actions"><button type="button" class="button" id="manual-entry">Entrada manual excepcional</button>'+(access.rol==='administrador'?'<button type="button" class="button" id="stock-adjustment">Ajustar inventario</button>':'')+'</div><p class="muted">Las entradas manuales sirven para existencias iniciales u otros ingresos que no provienen de una recepción. Los ajustes corrigen diferencias de conteo y requieren un administrador.</p></details><div id="pending-movement"></div>':'');
+ (!report&&canWrite?(access.rol==='administrador'?'<details id="other-operations" class="panel reception-optional"><summary>Ingreso excepcional · solo administrador</summary><p class="muted">Úsalo solo para ingresos ajenos a una compra. Las entregas de proveedores se registran en Recepciones; el conteo físico y las correcciones se hacen desde Inventario.</p><div class="actions"><button type="button" class="button" id="manual-entry">Registrar ingreso excepcional</button></div></details>':'')+'<div id="pending-movement"></div>':'');
  function filters(){
   const values={producto:root.querySelector('#product').value,sede:root.querySelector('#site').value,tipo:root.querySelector('#type').value,desde:root.querySelector('#from').value,hasta:root.querySelector('#to').value};
   if(values.desde&&values.hasta&&values.desde>values.hasta) throw new Error('La fecha inicial debe ser anterior o igual a la fecha final.');
@@ -61,8 +61,8 @@ export async function movementsPage(root,access,report=false){
   const flow=pending?(movementType?.startsWith('ajuste')?'ajuste':movementType):mode;
   const allowed=Object.entries(labels).filter(([key])=>flow==='ajuste'?key.startsWith('ajuste')&&access.rol==='administrador':key===flow);
   if(pending&&!allowed.some(([key])=>key===movementType))allowed.push([movementType,labels[movementType]||movementType]);
-  const title=flow==='salida'?'Registrar salida':flow==='entrada'?'Entrada manual excepcional':'Ajustar inventario';
-  const description=flow==='salida'?'Registra los productos entregados a cocina, consumidos o retirados del almacén.':flow==='entrada'?'Solo para existencias iniciales u otros ingresos excepcionales. Si el proveedor entregó una compra, regístrala en Recepciones para evitar duplicar el stock.':'Corrige una diferencia de inventario. Selecciona si debes aumentar o disminuir el saldo e indica el motivo.';
+  const title=flow==='salida'?'Registrar salida':flow==='entrada'?'Ingreso manual excepcional':'Ajustar inventario';
+  const description=flow==='salida'?'Registra los productos entregados a cocina, consumidos o retirados del almacén.':flow==='entrada'?'Solo para ingresos ajenos a una compra. Si el proveedor entregó el producto, regístralo en Recepciones para evitar duplicar el stock. Para el conteo físico usa Inventario.':'Corrige una diferencia de inventario. Selecciona si debes aumentar o disminuir el saldo e indica el motivo.';
   openEditor({title:pending?'Reintentar movimiento pendiente':title,fields:
    `<p class="muted full-width">${e(description)}</p>`+
    field('tipo','Tipo',{choices:allowed.map(([key,label])=>`<option value="${key}" ${key===movementType?'selected':''}>${label}</option>`).join('')})+
@@ -134,7 +134,6 @@ export async function movementsPage(root,access,report=false){
  }
  root.querySelector('#new-movement')?.addEventListener('click',()=>openMovement('salida'));
  root.querySelector('#manual-entry')?.addEventListener('click',()=>openMovement('entrada'));
- root.querySelector('#stock-adjustment')?.addEventListener('click',()=>openMovement('ajuste'));
  showPending();
  if(readPending()&&!report)notice('Tienes una operación pendiente. Usa Reintentar operación pendiente para confirmarla sin duplicarla.',true);
  root.querySelector('#export-movements')?.addEventListener('click',async event=>{
