@@ -8,6 +8,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0b2933">
     <meta name="referrer" content="no-referrer">
+    <script>
+        // Supabase puede volver a la URL principal si la ruta de recuperación no está autorizada.
+        // Enviar el callback intacto a la pantalla que permite elegir la nueva contraseña.
+        const recoveryHash = new URLSearchParams(window.location.hash.slice(1));
+        const recoveryQuery = new URLSearchParams(window.location.search);
+        if (recoveryHash.get('type') === 'recovery' || recoveryQuery.get('type') === 'recovery') {
+            const recoveryPage = new URL('restablecer.html', window.location.href);
+            recoveryPage.search = window.location.search;
+            recoveryPage.hash = window.location.hash;
+            window.location.replace(recoveryPage.href);
+        }
+    </script>
 
     <title>LA LIGURIA S.A. | Acceso al inventario</title>
 

@@ -4,6 +4,11 @@ Aplicación web HTML/CSS/JavaScript con Supabase Auth, PostgreSQL, Realtime y pu
 
 ## Puesta en marcha
 
+### Recuperación de contraseña
+
+En **Supabase > Authentication > URL Configuration**, agrega la URL exacta de la página de cambio de contraseña a **Redirect URLs**: `https://TU-DOMINIO/restablecer.html` (usa el dominio público donde abres el inventario). Configura **Site URL** con `https://TU-DOMINIO` para que el destino alternativo sea el mismo sitio. Si usas varios dominios de Vercel, agrega la ruta de cada uno que vayas a utilizar. En **Authentication > Email Templates > Reset Password**, el botón debe enlazar a `{{ .ConfirmationURL }}` para que Supabase valide el enlace y conserve el destino solicitado; enlazar directamente a `{{ .SiteURL }}` solo abre el login. Después de guardar estos ajustes, solicita un correo nuevo: los enlaces anteriores no cambian.
+
+
 1. Configura el proyecto de Supabase y aplica las migraciones de `supabase/migrations/` en orden. **No vuelvas a ejecutar migraciones históricas de limpieza en una base que ya opera con datos reales.** Antes de cualquier cambio de esquema, conserva un respaldo.
 2. Para que las pantallas abiertas reciban cambios de otros usuarios, aplica `supabase/migrations/202612030001_realtime_completo.sql` en el SQL Editor del proyecto si ya tienes instaladas las migraciones anteriores. Comprueba que `supabase_realtime` existe. La migración se puede repetir sin duplicar tablas en la publicación.
 3. Publica el frontend. Vercel sirve los archivos estáticos; no ejecuta las migraciones de Supabase. La URL y la clave pública de Supabase están en `js/supabase.js`. Las claves de servicio y de Google solo se configuran como secretos de las Edge Functions.
