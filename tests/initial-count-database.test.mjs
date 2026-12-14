@@ -15,8 +15,8 @@ test('conteo físico crea lotes internos, ajusta saldos y protege los reintentos
    create table public.sedes(id bigserial primary key,nombre text);
    create table public.productos(id bigserial primary key,nombre text,codigo text);
    create table public.inventario(id bigserial primary key,producto_id bigint,sede_id bigint,cantidad integer default 0,unique(producto_id,sede_id));
-   create table public.movimientos(id bigserial primary key);`);
-  for(const name of ['202609150001_auth_access.sql','202609150002_inventory_modules.sql','202609150004_recepciones.sql','202609150006_catalogo_recepciones.sql','202610200014_recepcion_lotes_automaticos.sql','202612140001_conteo_inicial.sql']){
+   create table public.movimientos(id bigserial primary key,tipo varchar(10));`);
+  for(const name of ['202609150001_auth_access.sql','202609150002_inventory_modules.sql','202609150004_recepciones.sql','202609150006_catalogo_recepciones.sql','202610200014_recepcion_lotes_automaticos.sql','202612140001_conteo_inicial.sql','202612140002_tipo_movimiento_ajustes.sql']){
    await db.exec(await readFile(new URL('../supabase/migrations/'+name,import.meta.url),'utf8'));
   }
   await db.exec(`insert into auth.users values('${admin}','admin@test.local'),('${operator}','operator@test.local');
