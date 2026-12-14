@@ -5,18 +5,10 @@ mountShell();
 function setupWelcomeVoice(session) {
  const speech = window.speechSynthesis;
  const Utterance = window.SpeechSynthesisUtterance;
- const actions = document.querySelector('#page-content .page-heading .actions');
- if (!speech || !Utterance || !actions) return;
+ if (!speech || !Utterance) return;
 
  const firstName = String(session.profile.nombre || '').trim().match(/^\p{L}+/u)?.[0]?.slice(0, 30);
  const greeting = firstName ? `¡Hola, ${firstName}! Qué gusto verte. ¡Tu inventario está listo!` : '¡Hola! Qué gusto verte. ¡Tu inventario está listo!';
- const button = document.createElement('button');
- button.type = 'button';
- button.className = 'button small';
- button.setAttribute('aria-label', 'Escuchar saludo de bienvenida');
- button.innerHTML = '<i class="fa-solid fa-volume-high" aria-hidden="true"></i><span>Escuchar bienvenida</span>';
- actions.prepend(button);
-
  function speak() {
   if (document.visibilityState !== 'visible') return;
   speech.cancel();
@@ -30,12 +22,8 @@ function setupWelcomeVoice(session) {
    || spanishVoices.find(voice => /natural|neural|google/i.test(voice.name))
    || spanishVoices.find(voice => voice.lang?.toLowerCase() === 'es-pe')
    || spanishVoices[0] || null;
-  const label = button.querySelector('span');
-  utterance.onstart = () => { label.textContent = 'Reproduciendo…'; };
-  utterance.onend = utterance.onerror = () => { label.textContent = 'Escuchar bienvenida'; };
   speech.speak(utterance);
  }
- button.addEventListener('click', speak);
 
  try {
   const pending = window.sessionStorage.getItem('liguria-welcome-pending') === '1';
@@ -46,7 +34,7 @@ function setupWelcomeVoice(session) {
     if (document.visibilityState === 'visible') speak();
    }, { once: true });
   }
- } catch { /* Si el almacenamiento está bloqueado, el botón sigue disponible. */ }
+ } catch { /* El saludo se omite si el almacenamiento está bloqueado. */ }
 }
 
 document.addEventListener('DOMContentLoaded', async () => {

@@ -74,7 +74,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 setStatus('Validando código…');
                 await authService.verifyEmailOtp(pendingEmail, otp.value);
                 await authService.requireAccess();
-                try { window.sessionStorage.setItem('liguria-welcome-pending', '1'); } catch { /* El botón del dashboard seguirá disponible. */ }
+                try { window.sessionStorage.setItem('liguria-welcome-pending', '1'); } catch { /* El saludo se omite si el almacenamiento está bloqueado. */ }
                 password.value = '';
                 otp.value = '';
                 setStatus('Acceso autorizado. Abriendo el inventario…', 'success');

@@ -33,6 +33,7 @@ export function mountShell() {
  <footer class="app-footer">LA LIGURIA S.A. · Inventario de La Liguria</footer>
  </div>
  </div>
+ <a class="inventory-assistant" href="https://t.me/LaLiguriaBot" target="_blank" rel="noopener noreferrer" aria-label="¿Necesitas ayuda? Habla con LiguriaBot por Telegram"><span class="inventory-assistant-copy" aria-hidden="true"><strong>¿Necesitas ayuda?</strong><small>Habla con LiguriaBot en Telegram <i class="fa-solid fa-arrow-up-right-from-square"></i></small></span><img class="inventory-assistant-image" src="img/liguriabot-login.png" alt="" aria-hidden="true"></a>
  <div id="notice" role="status" aria-live="polite" hidden></div>
  <dialog id="editor"><form id="editor-form"><header class="dialog-header"><h2 id="editor-title"></h2><button type="button" class="button icon-only" id="close-editor" aria-label="Cerrar">×</button></header><div id="editor-fields" class="form-grid"></div><p id="editor-error" role="alert" class="form-error"></p><footer class="dialog-footer"><button type="button" class="button" id="cancel-editor">Cancelar</button><button type="submit" class="button primary" id="save-editor">Guardar</button></footer></form></dialog>`;
  setupMotion();
