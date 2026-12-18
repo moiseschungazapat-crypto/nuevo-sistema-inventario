@@ -2,6 +2,7 @@ import { rpc, watchTables, message } from './services/data.js';
 import { catalogPage, catalogHubPage, catalogConfig } from './pages/catalogs.js';
 import { stockPage } from './pages/stock.js';
 import { movementsPage } from './pages/movements.js';
+import { kardexPageView } from './pages/kardex.js';
 import { usersPage } from './pages/users.js';
 import { overviewPage } from './pages/overview.js';
 import { auditPage } from './pages/audit.js';
@@ -19,6 +20,7 @@ export async function startPage(section, pageOptions = {}) {
   else if(catalogConfig[section])page=await catalogPage(root,section,access);
   else if(section==='inventario')page=await stockPage(root,access);
   else if(section==='movimientos'||section==='reportes')page=await movementsPage(root,access,section==='reportes');
+  else if(section==='kardex')page=await kardexPageView(root);
   else if(section==='usuarios')page=await usersPage(root,access);
   else if(section==='auditoria')page=await auditPage(root,access);
   else if(section==='recepciones')page=await receptionsPage(root,access);

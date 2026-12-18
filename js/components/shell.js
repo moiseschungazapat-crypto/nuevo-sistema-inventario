@@ -3,7 +3,7 @@ import { setupMotion } from '../motion.js';
 
 const primarySections = [
  ['dashboard','Inicio','house'], ['recepciones','Recepciones','cart-shopping'], ['inventario','Inventario','boxes-stacked'],
- ['movimientos','Movimientos','arrow-right-arrow-left'], ['reportes','Reportes','chart-line'],
+ ['movimientos','Movimientos','arrow-right-arrow-left'], ['kardex','Kardex','book-open'], ['reportes','Reportes','chart-line'],
 ];
 const sectionGroups = [
  {id:'settings',label:'Configuración',icon:'gear',children:[['catalogo','Catálogo','boxes-stacked'],['proveedores','Proveedores','truck'],['sedes','Sedes','building']]},
