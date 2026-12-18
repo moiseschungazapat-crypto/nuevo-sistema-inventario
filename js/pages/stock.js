@@ -51,7 +51,7 @@ export async function stockPage(root,access={}) {
  }
  async function openInitialCount(){
   if(access.rol!=='administrador'||!mainSite)return;
-  // Una fila por lote existente. Para productos nuevos se crea el lote interno al guardar.
+  // Una fila por lote existente; los productos nuevos anteriores a la migración conservan el caso sin lote.
   const rows=products.filter(p=>p.estado!==false&&p.controla_inventario!==false).flatMap(p=>{
    const productLots=lots.filter(l=>String(l.producto_id)===String(p.id));
    return (productLots.length?productLots:[null]).map(l=>({product:p,lot:l,
@@ -60,7 +60,7 @@ export async function stockPage(root,access={}) {
   if(!rows.length){notice('Primero registra los productos del inventario.',true);return;}
   let pending=null;
   const body=rows.map(({product,lot,current},i)=>`<tr><td><strong>${e(product.nombre)}</strong><small>${e(product.codigo||'')} · ${e(product.unidad_medida||'')}</small></td><td>${lot?`${e(lot.codigo)}${lot.vencimiento?' · '+e(lot.vencimiento):''}`:product.es_perecible?`<label>Código de lote<input name="codigo_${i}" maxlength="100" placeholder="Código real"></label><label>Vencimiento<input name="vencimiento_${i}" type="date"></label>`:'Lote interno automático'}</td><td>${quantity(current)}</td><td><input name="cantidad_${i}" type="number" min="0" max="999999999" step="0.001" placeholder="Sin cambios" aria-label="Cantidad real de ${e(product.nombre)}${lot?' lote '+e(lot.codigo):''}"></td></tr>`).join('');
-  openEditor({title:'Cargar conteo físico',fields:`<p class="muted full-width">Solo administradores. Escribe la cantidad real en las filas que quieras actualizar; deja las demás vacías. Los productos sin lote recibirán uno interno. Los perecibles necesitan código y vencimiento reales. No se registra un gasto por este conteo.</p><div class="table-scroll full-width count-scroll"><table class="data-table count-table"><thead><tr><th>Producto</th><th>Lote</th><th>Actual</th><th>Cantidad real</th></tr></thead><tbody>${body}</tbody></table></div><p id="count-preview" class="muted full-width" aria-live="polite">Completa las cantidades reales para ver la diferencia antes de guardar.</p><label class="field full-width">Motivo del conteo<textarea name="motivo" maxlength="500" required placeholder="Ej.: Conteo inicial al entregar el sistema"></textarea></label>`,
+  openEditor({title:'Cargar conteo físico',fields:`<p class="muted full-width">Solo administradores. Escribe la cantidad real en las filas que quieras actualizar; deja las demás vacías. Cada producto tiene una referencia interna sin vencimiento. Si necesitas controlar el vencimiento de un perecible, registra antes su lote real en Recepciones y cuenta ese lote. El conteo no registra un gasto.</p><div class="table-scroll full-width count-scroll"><table class="data-table count-table"><thead><tr><th>Producto</th><th>Lote</th><th>Actual</th><th>Cantidad real</th></tr></thead><tbody>${body}</tbody></table></div><p id="count-preview" class="muted full-width" aria-live="polite">Completa las cantidades reales para ver la diferencia antes de guardar.</p><label class="field full-width">Motivo del conteo<textarea name="motivo" maxlength="500" required placeholder="Ej.: Conteo inicial al entregar el sistema"></textarea></label>`,
    setup(form){
     const preview=()=>{
      const selected=rows.flatMap((row,i)=>{const value=form.elements[`cantidad_${i}`].value;return value===''?[]:[{row,value:Number(value)}];});
