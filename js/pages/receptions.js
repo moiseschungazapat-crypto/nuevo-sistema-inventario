@@ -16,7 +16,7 @@ export async function receptionsPage(root, access) {
  const canWrite = access.rol !== 'consulta';
  root.innerHTML = heading(
   'Recepciones',
-  'Registra únicamente los productos que ingresan físicamente al almacén y el proveedor que los entregó.',
+  'Registra lo recibido, su costo y el proveedor. El stock se actualiza al guardar.',
   canWrite ? '<button id="costs-lookup" class="button">Costos por producto</button><button id="new-reception" class="button primary">+ Registrar ingreso</button>' : ''
  ) + '<section class="panel"><div class="toolbar"><button id="refresh" class="button">Actualizar</button></div><div id="results"></div></section>'+
  '<dialog id="cost-history"><header class="dialog-header"><h2>Historial de costos</h2><button type="button" class="button icon-only" data-close-cost aria-label="Cerrar">×</button></header><div id="cost-history-content"></div><footer class="dialog-footer"><button type="button" class="button" data-close-cost>Cerrar</button></footer></dialog>';
@@ -73,17 +73,24 @@ export async function receptionsPage(root, access) {
    ${field('categoria_'+index,'Categoría',{required,choices:options(categories.filter(category=>category.estado),'','Seleccionar categoría…'),help:'Primero elige el grupo del producto.'})}
    ${field('producto_'+index,'Producto',{required,choices:'<option value="">Primero elige una categoría…</option>',help:'Solo se mostrarán productos de la categoría elegida.'})}
    ${field('recibida_'+index,'Cantidad recibida',{type:'number',required,min:0.001,step:'0.001',help:'Cantidad física que estás ingresando.'})}
-   ${field('costo_'+index,'Costo unitario (S/)',{type:'number',required,min:0.0001,step:'0.0001',help:'Costo por la unidad escrita abajo. Genera el gasto automáticamente.'})}
-   ${field('total_'+index,'Costo total de este producto (S/)',{type:'number',min:0.01,step:'0.01',help:'Opcional. Ej.: 4 sacos por S/ 200; el costo unitario se calcula automáticamente.'})}
-   <p class="muted reception-cost-total" data-line-total>Total: S/ 0.00</p>
-   <div class="reception-cost-summary" data-line-cost></div>
-   <div class="reception-expiry">
-    ${field('caducidad_'+index,'Vencimiento',{choices:'<option value="ninguno">Sin vencimiento</option><option value="fecha">Tiene vencimiento</option>'})}
-    ${field('vencimiento_'+index,'Fecha de vencimiento',{type:'date'})}
+   <div class="reception-pricing">
+    <h3>Costo de compra</h3>
+    ${field('precio_modo_'+index,'Forma de ingreso',{choices:'<option value="unitario">Por unidad</option><option value="total">Por total de la compra</option>'})}
+    <div data-unit-price>${field('costo_'+index,'Costo por unidad (S/)',{type:'number',required,min:0.0001,step:'0.0001'})}</div>
+    <div data-total-price hidden>${field('total_'+index,'Costo total (S/)',{type:'number',min:0.01,step:'0.01'})}</div>
+    <div class="reception-price-result"><span>Subtotal</span><strong data-line-total>S/ 0.00</strong><small data-derived-cost></small></div>
    </div>
-   ${field('unidad_'+index,'Unidad del producto',{value:'unidad',required:true,maxLength:30,help:'Escribe kg, g, onzas, bolsa u otra unidad. Si el producto ya tiene historial, conserva su unidad actual.'})}
-   <div class="reception-weight" data-line-weight>${field('kgpor_'+index,'Contenido neto (kg por unidad)',{type:'number',min:0.000001,step:'0.000001',help:'Ej.: si cada saco pesa 50 kg, escribe 50. El stock continúa en sacos.'})}</div>
-   <p class="muted reception-cost-total" data-line-comparison></p>
+   <div class="reception-cost-summary" data-line-cost></div>
+   <div class="reception-details">
+    <h3>Detalles del producto</h3>
+    ${field('unidad_'+index,'Unidad',{value:'unidad',required:true,maxLength:30,help:'Se guarda por producto; no cambia si ya tiene historial.'})}
+    <div class="reception-expiry">
+     ${field('caducidad_'+index,'Vencimiento',{choices:'<option value="ninguno">Sin vencimiento</option><option value="fecha">Tiene vencimiento</option>'})}
+     ${field('vencimiento_'+index,'Fecha de vencimiento',{type:'date'})}
+    </div>
+    <details class="reception-weight" data-line-weight hidden><summary>Comparar por kg</summary>${field('kgpor_'+index,'Kg por unidad',{type:'number',min:0.000001,step:'0.000001',help:'Peso neto real. Ej.: 50 para un saco de 50 kg.'})}</details>
+   </div>
+   <p class="muted reception-comparison" data-line-comparison></p>
    <button type="button" class="button line-remove" data-remove-line ${required?'hidden':''}>Quitar</button>
   </div>`;
  }
@@ -92,6 +99,7 @@ export async function receptionsPage(root, access) {
   const categoryControl = lineNode.querySelector('[name^="categoria_"]');
   const productControl = lineNode.querySelector('[name^="producto_"]');
   const quantityControl = lineNode.querySelector('[name^="recibida_"]');
+  const priceModeControl = lineNode.querySelector('[name^="precio_modo_"]');
   const costControl = lineNode.querySelector('[name^="costo_"]');
   const totalControl = lineNode.querySelector('[name^="total_"]');
   const unitControl = lineNode.querySelector('[name^="unidad_"]');
@@ -105,7 +113,6 @@ export async function receptionsPage(root, access) {
   productControl.disabled = !categoryControl.value;
   lineNode.dataset.category = categoryControl.value;
   const product = products.find(row=>String(row.id)===productControl.value);
-  costControl.required=Boolean(product);
   const changed = lineNode.dataset.product !== productControl.value;
   if (changed) {
    lineNode.dataset.product = productControl.value;
@@ -114,25 +121,39 @@ export async function receptionsPage(root, access) {
    expirationControl.value = '';
    modeControl.value = product?.es_perecible ? 'fecha' : 'ninguno';
   }
-  costControl.readOnly=Boolean(totalControl.value);
-  if(totalControl.value)costControl.value=String(unitCostFromTotal(quantityControl.value,totalControl.value)??'');
-  lineNode.querySelector('[data-line-total]').textContent='Total: '+new Intl.NumberFormat('es-PE',{style:'currency',currency:'PEN'}).format(totalControl.value?Number(totalControl.value):entryCostTotal(quantityControl.value,costControl.value));
+  const totalMode=priceModeControl.value==='total';
+  if(lineNode.dataset.priceMode&&lineNode.dataset.priceMode!==priceModeControl.value){
+   if(totalMode)totalControl.value=quantityControl.value&&costControl.value?entryCostTotal(quantityControl.value,costControl.value).toFixed(2):'';
+   else costControl.value=totalControl.value?String(unitCostFromTotal(quantityControl.value,totalControl.value)??''):'';
+  }
+  lineNode.dataset.priceMode=priceModeControl.value;
+  lineNode.querySelector('[data-unit-price]').hidden=totalMode;
+  lineNode.querySelector('[data-total-price]').hidden=!totalMode;
+  costControl.disabled=totalMode;
+  totalControl.disabled=!totalMode;
+  costControl.required=Boolean(product)&&!totalMode;
+  totalControl.required=Boolean(product)&&totalMode;
+  const unitCost=totalMode?unitCostFromTotal(quantityControl.value,totalControl.value):Number(costControl.value);
+  lineNode.querySelector('[data-line-total]').textContent=soles(totalMode?totalControl.value:entryCostTotal(quantityControl.value,costControl.value));
+  lineNode.querySelector('[data-derived-cost]').textContent=totalMode&&unitCost?`${soles(unitCost)} por ${unitControl.value||product?.unidad_medida||'unidad'}`:'';
   const cost=costs.find(row=>String(row.producto_id)===String(product?.id));
   const summary=lineNode.querySelector('[data-line-cost]');
-  summary.innerHTML=product?(cost?`<span>Último costo: <strong>${soles(cost.ultimo_costo)}</strong> / ${e(product.unidad_medida)} · Promedio de compras: <strong>${soles(cost.costo_promedio)}</strong> / ${e(product.unidad_medida)}${cost.costo_promedio_kg!=null?` · <strong>${soles(cost.costo_promedio_kg)} / kg</strong>`:''}</span> <button type="button" class="button small" data-show-cost>Ver historial</button>`:'<span>Sin compras anteriores con costo. Este ingreso será la primera referencia.</span>'):'';
+  summary.innerHTML=product&&cost?`<span>Promedio: <strong>${soles(cost.costo_promedio)}</strong> / ${e(product.unidad_medida)}${cost.costo_promedio_kg!=null?` · <strong>${soles(cost.costo_promedio_kg)} / kg</strong>`:''}</span> <button type="button" class="button small" data-show-cost>Historial</button>`:'';
   summary.querySelector('[data-show-cost]')?.addEventListener('click',()=>showCostHistory(product));
   if(changed)unitControl.value = product?.unidad_medida || 'unidad';
   if(changed)weightControl.value='';
   const automaticWeight=knownKgPerUnit(unitControl.value);
   const weightSection=lineNode.querySelector('[data-line-weight]');
-  weightSection.hidden=Boolean(automaticWeight)||!product;
-  weightControl.disabled=Boolean(automaticWeight)||!product;
-  weightControl.required=/^(saco|sacos|bolsa|bolsas)$/i.test(unitControl.value.trim());
+  const packageWeight=/^(saco|sacos|bolsa|bolsas)$/i.test(unitControl.value.trim());
+  const showWeight=!automaticWeight&&Boolean(product)&&/^(saco|sacos|bolsa|bolsas|caja|cajas|paquete|paquetes|onza|onzas|oz)$/i.test(unitControl.value.trim());
+  weightSection.hidden=!showWeight;
+  if(packageWeight)weightSection.open=true;
+  weightControl.disabled=!showWeight;
+  weightControl.required=packageWeight;
   const weight=automaticWeight??Number(weightControl.value);
-  const comparison=compareCostPerKg(quantityControl.value,costControl.value,weight,cost);
+  const comparison=compareCostPerKg(quantityControl.value,unitCost,weight,cost);
   const comparisonNode=lineNode.querySelector('[data-line-comparison]');
-  comparisonNode.textContent=comparison?`Este ingreso: ${Number(comparison.kilograms.toFixed(3))} kg · ${soles(comparison.costPerKg)} / kg · Promedio incluyendo este ingreso: ${soles(comparison.averageWithPurchase)} / kg.`:
-   product&&quantityControl.value&&costControl.value?'Indica los kg reales por unidad para comparar el costo por kilo.':'';
+  comparisonNode.textContent=comparison?`${Number(comparison.kilograms.toFixed(3))} kg · ${soles(comparison.costPerKg)} / kg · Promedio con este ingreso: ${soles(comparison.averageWithPurchase)} / kg`:'';
   modeControl.disabled = Boolean(product?.es_perecible) || product?.controla_inventario === false;
   if (product?.es_perecible) modeControl.value = 'fecha';
   if (product?.controla_inventario === false) modeControl.value = 'ninguno';
@@ -155,8 +176,7 @@ export async function receptionsPage(root, access) {
     field('fecha_recepcion','Fecha de recepción',{type:'date',required:true,value:limaToday(),help:'Día en que los productos llegaron al almacén.'})+
     field('responsable','Responsable de recepción',{required:true,maxLength:150,value:access.nombre||'',help:'Persona que verificó el ingreso.'})+
     field('observaciones','Observaciones del ingreso (opcional)',{type:'textarea',maxLength:1000,help:'Anota daños, diferencias u otra observación física.'})+
-    `<p class="muted full-width">Sede de recepción: ${e(operationalSiteLabel(mainSite))}</p>`+
-    '<p class="muted full-width">Agrega cada producto recibido. El sistema creará sus lotes y actualizará las existencias automáticamente.</p>'+
+    `<p class="muted full-width">Sede: ${e(operationalSiteLabel(mainSite))}</p>`+
     '<div id="reception-lines" class="full-width">'+line(0,true)+'</div>'+
     '<button type="button" id="add-reception-line" class="button full-width">+ Agregar otro producto</button>',
    setup:form=>{

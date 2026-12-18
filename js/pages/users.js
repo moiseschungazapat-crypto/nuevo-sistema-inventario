@@ -3,16 +3,29 @@ import { authService } from '../services/session.js';
 import { manageUser } from '../services/user-admin.js';
 import { heading,e,badge,table,field,options,openEditor,notice,loadError } from '../components/ui.js';
 
-const passwordFields = () => field('password','Nueva contraseña',{type:'password',required:true,maxLength:128,help:'Mínimo 12 caracteres.'})+
- field('confirm_password','Confirmar contraseña',{type:'password',required:true,maxLength:128});
+const passwordField = (name,label,help='') => `<div class="field user-password-field">
+ <label for="user-${name}">${label}</label>
+ <div class="user-password-input"><input id="user-${name}" name="${name}" type="password" required maxlength="128" minlength="12" autocomplete="new-password">
+ <button type="button" class="user-password-toggle" data-password-toggle="${name}" aria-label="Mostrar ${name==='password'?'nueva contraseña':'confirmación de contraseña'}" aria-controls="user-${name}" aria-pressed="false" title="Mostrar contraseña"><i class="fa-solid fa-eye" aria-hidden="true"></i></button></div>
+ ${help?`<small>${help}</small>`:''}</div>`;
+const passwordFields = () => passwordField('password','Nueva contraseña','Mínimo 12 caracteres.')+
+ passwordField('confirm_password','Confirmar contraseña');
 function checkPassword(values) {
  if (values.password.length < 12 || values.password.length > 128) throw new Error('La contraseña debe tener entre 12 y 128 caracteres.');
  if (values.password !== values.confirm_password) throw new Error('Las contraseñas no coinciden.');
 }
 function setupPasswords(form) {
  for (const name of ['password','confirm_password']) {
-  form.elements[name].minLength = 12;
-  form.elements[name].autocomplete = 'new-password';
+  const input=form.elements[name],button=form.querySelector(`[data-password-toggle="${name}"]`);
+  button.addEventListener('click',()=>{
+   const visible=input.type==='password';
+   input.type=visible?'text':'password';
+   button.setAttribute('aria-pressed',String(visible));
+   button.setAttribute('aria-label',`${visible?'Ocultar':'Mostrar'} ${name==='password'?'nueva contraseña':'confirmación de contraseña'}`);
+   button.title=visible?'Ocultar contraseña':'Mostrar contraseña';
+   button.querySelector('i').classList.toggle('fa-eye',!visible);
+   button.querySelector('i').classList.toggle('fa-eye-slash',visible);
+  });
  }
 }
 
