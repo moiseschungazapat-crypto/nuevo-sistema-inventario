@@ -6,17 +6,42 @@ import {entryCostTotal} from '../utils/entry-cost.js';
 import {chooseEntryCorrection} from '../components/entry-corrections.js';
 
 const productLabel = product => `${product.codigo || 'Sin código'} · ${product.nombre}`;
+const soles = value => new Intl.NumberFormat('es-PE',{style:'currency',currency:'PEN',minimumFractionDigits:2,maximumFractionDigits:4}).format(Number(value)||0);
 const limaToday = () => new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Lima',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const limaDateTime = value => value ? new Intl.DateTimeFormat('es-PE',{timeZone:'America/Lima',dateStyle:'short',timeStyle:'medium'}).format(new Date(value)) : '—';
 
 export async function receptionsPage(root, access) {
- let rows = [], providers = [], categories = [], products = [], sites = [], mainSite = null;
+ let rows = [], providers = [], categories = [], products = [], sites = [], costs = [], mainSite = null;
  const canWrite = access.rol !== 'consulta';
  root.innerHTML = heading(
   'Recepciones',
   'Registra únicamente los productos que ingresan físicamente al almacén y el proveedor que los entregó.',
-  canWrite ? '<button id="new-reception" class="button primary">+ Registrar ingreso</button>' : ''
- ) + '<section class="panel"><div class="toolbar"><button id="refresh" class="button">Actualizar</button></div><div id="results"></div></section>';
+  canWrite ? '<button id="costs-lookup" class="button">Costos por producto</button><button id="new-reception" class="button primary">+ Registrar ingreso</button>' : ''
+ ) + '<section class="panel"><div class="toolbar"><button id="refresh" class="button">Actualizar</button></div><div id="results"></div></section>'+
+ '<dialog id="cost-history"><header class="dialog-header"><h2>Historial de costos</h2><button type="button" class="button icon-only" data-close-cost aria-label="Cerrar">×</button></header><div id="cost-history-content"></div><footer class="dialog-footer"><button type="button" class="button" data-close-cost>Cerrar</button></footer></dialog>';
+ const historyDialog=root.querySelector('#cost-history');
+ let historyRequest=0;
+ root.querySelectorAll('[data-close-cost]').forEach(button=>button.onclick=()=>{historyRequest++;historyDialog.close();});
+ const costPicker=selected=>`<label class="field">Producto<select id="cost-product">${options(products.filter(p=>p.estado),selected,'Seleccionar producto…',productLabel)}</select></label>`;
+ function bindCostPicker(){root.querySelector('#cost-product')?.addEventListener('change',event=>showCostHistory(products.find(p=>String(p.id)===event.target.value)));}
+ async function showCostHistory(product) {
+  const request=++historyRequest;
+  const content=root.querySelector('#cost-history-content');
+  content.innerHTML=costPicker(product?.id)+`<p class="muted">${product?'Cargando ingresos registrados…':'Selecciona un producto para consultar su costo unitario y promedio.'}</p>`;
+  bindCostPicker();
+  if(!historyDialog.open)historyDialog.showModal();
+  if(!product)return;
+  try {
+   const records=await rpc('app_historial_costos_producto',{p_producto:String(product.id)});
+   if(request!==historyRequest||!historyDialog.open)return;
+   const cost=costs.find(row=>String(row.producto_id)===String(product.id));
+   content.innerHTML=costPicker(product.id)+`<p><strong>${e(product.codigo)} · ${e(product.nombre)}</strong></p>`+
+    `<p class="muted">Último costo: <strong>${cost?soles(cost.ultimo_costo):'Sin registro'}</strong> · Promedio ponderado de compras: <strong>${cost?soles(cost.costo_promedio):'Sin registro'}</strong> por ${e(product.unidad_medida)}.</p>`+
+    `<div class="table-scroll">${table(['Fecha','Origen','Cantidad','Costo unitario','Total','Proveedor'],records.map(row=>[e(row.fecha),e(row.origen==='recepcion'?'Recepción':'Ingreso manual'),`${e(row.cantidad)} ${e(row.unidad)}`,soles(row.costo_unitario),soles(row.total),e(row.proveedor||'—')]),'Aún no hay ingresos con costo registrado para este producto.')}</div>`+
+    '<p class="muted">El promedio considera las cantidades y costos de ingresos registrados, incluidas sus correcciones. No incluye existencias antiguas sin costo conocido.</p>';
+   bindCostPicker();
+  } catch(error) { if(request!==historyRequest||!historyDialog.open)return;content.innerHTML=costPicker(product.id)+`<p class="muted">${e(error.message||'No se pudo cargar el historial.')}</p>`;bindCostPicker(); }
+ }
 
  function render() {
   root.querySelector('#results').innerHTML = table(
@@ -32,8 +57,8 @@ export async function receptionsPage(root, access) {
 
  async function refresh() {
   try {
-   [providers,categories,products,sites,rows] = await Promise.all([
-    allRows('proveedores'), allRows('categorias'), allRows('productos'), allRows('sedes'), rpc('app_listar_recepciones')
+   [providers,categories,products,sites,rows,costs] = await Promise.all([
+    allRows('proveedores'), allRows('categorias'), allRows('productos'), allRows('sedes'), rpc('app_listar_recepciones'), canWrite?rpc('app_costos_productos'):Promise.resolve([])
    ]);
    mainSite = operationalSite(sites);
    const siteError = operationalSiteError(sites);
@@ -47,13 +72,14 @@ export async function receptionsPage(root, access) {
    ${field('categoria_'+index,'Categoría',{required,choices:options(categories.filter(category=>category.estado),'','Seleccionar categoría…'),help:'Primero elige el grupo del producto.'})}
    ${field('producto_'+index,'Producto',{required,choices:'<option value="">Primero elige una categoría…</option>',help:'Solo se mostrarán productos de la categoría elegida.'})}
    ${field('recibida_'+index,'Cantidad recibida',{type:'number',required,min:0.001,step:'0.001',help:'Cantidad física que estás ingresando.'})}
-   ${field('costo_'+index,'Costo unitario (S/)',{type:'number',required,min:0.0001,step:'0.0001',help:'Costo por kg, litro o unidad base. Genera el gasto automáticamente.'})}
+   ${field('costo_'+index,'Costo unitario (S/)',{type:'number',required,min:0.0001,step:'0.0001',help:'Costo por la unidad escrita abajo. Genera el gasto automáticamente.'})}
    <p class="muted reception-cost-total" data-line-total>Total: S/ 0.00</p>
+   <div class="reception-cost-summary" data-line-cost></div>
    <div class="reception-expiry">
     ${field('caducidad_'+index,'Vencimiento',{choices:'<option value="ninguno">Sin vencimiento</option><option value="fecha">Tiene vencimiento</option>'})}
     ${field('vencimiento_'+index,'Fecha de vencimiento',{type:'date'})}
    </div>
-   ${field('unidad_'+index,'Unidad',{value:'unidad',help:'Se completa automáticamente.'})}
+   ${field('unidad_'+index,'Unidad del producto',{value:'unidad',required:true,maxLength:30,help:'Escribe kg, g, onzas, bolsa u otra unidad. Si el producto ya tiene historial, conserva su unidad actual.'})}
    <button type="button" class="button line-remove" data-remove-line ${required?'hidden':''}>Quitar</button>
   </div>`;
  }
@@ -82,8 +108,11 @@ export async function receptionsPage(root, access) {
    modeControl.value = product?.es_perecible ? 'fecha' : 'ninguno';
   }
   lineNode.querySelector('[data-line-total]').textContent='Total: '+new Intl.NumberFormat('es-PE',{style:'currency',currency:'PEN'}).format(entryCostTotal(quantityControl.value,costControl.value));
-  unitControl.readOnly = true;
-  unitControl.value = product?.unidad_medida || 'unidad';
+  const cost=costs.find(row=>String(row.producto_id)===String(product?.id));
+  const summary=lineNode.querySelector('[data-line-cost]');
+  summary.innerHTML=product?(cost?`<span>Último costo: <strong>${soles(cost.ultimo_costo)}</strong> · Promedio de compras: <strong>${soles(cost.costo_promedio)}</strong> / ${e(product.unidad_medida)}</span> <button type="button" class="button small" data-show-cost>Ver historial</button>`:'<span>Sin costos previos registrados para este producto.</span>'):'';
+  summary.querySelector('[data-show-cost]')?.addEventListener('click',()=>showCostHistory(product));
+  if(changed)unitControl.value = product?.unidad_medida || 'unidad';
   modeControl.disabled = Boolean(product?.es_perecible) || product?.controla_inventario === false;
   if (product?.es_perecible) modeControl.value = 'fecha';
   if (product?.controla_inventario === false) modeControl.value = 'ninguno';
@@ -133,12 +162,14 @@ export async function receptionsPage(root, access) {
      const product = products.find(row=>String(row.id)===String(productId));
      const received = Number(values['recibida_'+index]);
      const cost=Number(values['costo_'+index]);
+     const unit=String(values['unidad_'+index]||'').trim();
      if(!Number.isFinite(cost)||cost<=0)throw new Error('Indica el costo unitario de '+product?.nombre+'.');
      if (!product || !Number.isFinite(received) || received<=0) throw new Error('Revisa el producto y la cantidad recibida.');
+     if(!unit||unit.length>30)throw new Error('Escribe una unidad de hasta 30 caracteres para '+product.nombre+'.');
      const hasExpiration = product.es_perecible || values['caducidad_'+index] === 'fecha';
      const expiration = hasExpiration ? values['vencimiento_'+index] || null : null;
      if (product.controla_inventario !== false && hasExpiration && !expiration) throw new Error('Indica el vencimiento de '+product.nombre+'.');
-     detalles.push({producto_id:productId,lote_id:null,codigo_lote:null,vencimiento:expiration,cantidad_facturada:received,cantidad_recibida:received,unidad:product.unidad_medida,precio_unitario:cost});
+     detalles.push({producto_id:productId,lote_id:null,codigo_lote:null,vencimiento:expiration,cantidad_facturada:received,cantidad_recibida:received,unidad:unit,precio_unitario:cost});
     }
     if (!detalles.length) throw new Error('Agrega al menos un producto recibido.');
     const internalNumber = operationId.replaceAll('-','').slice(0,24).toUpperCase();
@@ -153,6 +184,7 @@ export async function receptionsPage(root, access) {
  }
 
  root.querySelector('#new-reception')?.addEventListener('click',openReception);
+ root.querySelector('#costs-lookup')?.addEventListener('click',()=>showCostHistory(null));
  root.querySelector('#refresh').onclick = refresh;
  await refresh();
  return {refresh,tables:['recepciones','recepcion_detalles','inventario','movimientos','productos','proveedores','sedes','lotes']};

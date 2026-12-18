@@ -251,3 +251,4 @@ body:has(.inventory-assistant) .notice{bottom:110px}
   .sidebar-menu{min-height:0;overflow-y:auto;overscroll-behavior:contain}
   .sidebar-footer{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 }
+.reception-cost-summary{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;padding:10px 12px;border:1px solid var(--border,#d7e2ea);border-radius:10px;background:rgba(79,155,179,.07);font-size:.85rem}.reception-cost-summary:empty{display:none}.reception-cost-summary .button{margin-left:auto}

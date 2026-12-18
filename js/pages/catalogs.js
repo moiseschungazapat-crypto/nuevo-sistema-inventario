@@ -43,7 +43,7 @@ export async function catalogPage(root, section, access) {
   const controls = config.fields.map(([name,label,type='text'])=>field(name,label,{value:record[name]??'',type,required:['nombre','codigo'].includes(name),min:type==='number'?0:undefined,step:type==='number'?'0.01':undefined,maxLength:name==='descripcion'?1000:200}));
   if(section==='productos') controls.push(
    field('categoria_id','Categoría',{choices:options(categories,record.categoria_id,'Sin categoría')}),
-   field('unidad_medida','Unidad base',{choices:['kg','g','litro','ml','unidad','caja','paquete'].map(value=>`<option ${(record.unidad_medida||'unidad')===value?'selected':''}>${value}</option>`).join(''),help:'No cambiar después de registrar existencias.'}),
+   field('unidad_medida','Unidad base',{value:record.unidad_medida||'unidad',required:true,maxLength:30,help:'Escribe la unidad que usa el inventario, por ejemplo kg, g, onza, litro, caja o pieza. No se puede cambiar si ya hay movimientos.'}),
    field('precio_confirmado','Precio confirmado',{choices:`<option value="false" ${record.precio_confirmado?'':'selected'}>No, todavía no</option><option value="true" ${record.precio_confirmado?'selected':''}>Sí, según documento validado</option>`}),
    field('tipo_item','Tipo de registro',{choices:`<option value="producto" ${record.tipo_item!=='servicio'&&record.tipo_item!=='activo'&&record.tipo_item!=='gasto'?'selected':''}>Producto</option><option value="servicio" ${record.tipo_item==='servicio'?'selected':''}>Servicio</option><option value="activo" ${record.tipo_item==='activo'?'selected':''}>Activo / equipo</option><option value="gasto" ${record.tipo_item==='gasto'?'selected':''}>Gasto</option>`}),
    field('controla_inventario','Controla existencias',{choices:`<option value="true" ${record.controla_inventario!==false?'selected':''}>Sí, usa lotes y saldos</option><option value="false" ${record.controla_inventario===false?'selected':''}>No, solo historial de compra</option>`,help:'Servicios, combustibles, mantenimiento y equipos normalmente no aumentan el stock.'}),
@@ -57,6 +57,7 @@ export async function catalogPage(root, section, access) {
     if(section==='productos') {
     values.precio=Number(values.precio||0); values.categoria_id=values.categoria_id||null; values.precio_confirmado=values.precio_confirmado==='true'&&values.precio>0; values.controla_inventario=values.controla_inventario==='true'; values.es_perecible=values.es_perecible==='true'; values.requiere_lote=values.controla_inventario;
     if(!Number.isFinite(values.precio)||values.precio<0) throw new Error('El precio debe ser cero o mayor.');
+    if(!values.unidad_medida||values.unidad_medida.length>30) throw new Error('Escribe una unidad base de hasta 30 caracteres.');
    }
    await saveRecord(section,values,original); notice('Registro guardado.'); await refresh();
   }});
@@ -143,7 +144,7 @@ export async function catalogHubPage(root, access, initialView = 'categorias') {
   const controls = config.fields.map(([name,label,type='text']) => field(name,label,{value:record[name] ?? '',type,required:['nombre','codigo'].includes(name),min:type === 'number' ? 0 : undefined,step:type === 'number' ? '0.01' : undefined,maxLength:name === 'descripcion' ? 1000 : 200}));
   if (section === 'productos') controls.push(
    field('categoria_id','Categoría',{choices:options(categories,record.categoria_id,'Sin categoría')}),
-   field('unidad_medida','Unidad base',{choices:['kg','g','litro','ml','unidad','caja','paquete'].map(value => '<option ' + ((record.unidad_medida || 'unidad') === value ? 'selected' : '') + '>' + value + '</option>').join(''),help:'No cambiar después de registrar existencias.'}),
+   field('unidad_medida','Unidad base',{value:record.unidad_medida||'unidad',required:true,maxLength:30,help:'Escribe la unidad que usa el inventario, por ejemplo kg, g, onza, litro, caja o pieza. No se puede cambiar si ya hay movimientos.'}),
    field('precio_confirmado','Precio confirmado',{choices:'<option value="false" ' + (record.precio_confirmado ? '' : 'selected') + '>No, todavía no</option><option value="true" ' + (record.precio_confirmado ? 'selected' : '') + '>Sí, según documento validado</option>'}),
    field('tipo_item','Tipo de registro',{choices:'<option value="producto" ' + (!['servicio','activo','gasto'].includes(record.tipo_item) ? 'selected' : '') + '>Producto</option><option value="servicio" ' + (record.tipo_item === 'servicio' ? 'selected' : '') + '>Servicio</option><option value="activo" ' + (record.tipo_item === 'activo' ? 'selected' : '') + '>Activo / equipo</option><option value="gasto" ' + (record.tipo_item === 'gasto' ? 'selected' : '') + '>Gasto</option>'}),
    field('controla_inventario','Controla existencias',{choices:'<option value="true" ' + (record.controla_inventario !== false ? 'selected' : '') + '>Sí, usa lotes y saldos</option><option value="false" ' + (record.controla_inventario === false ? 'selected' : '') + '>No, solo historial de compra</option>',help:'Servicios, combustibles, mantenimiento y equipos normalmente no aumentan el stock.'}),
@@ -158,6 +159,7 @@ export async function catalogHubPage(root, access, initialView = 'categorias') {
    if (section === 'productos') {
     values.precio = Number(values.precio || 0); values.categoria_id = values.categoria_id || null; values.precio_confirmado = values.precio_confirmado === 'true' && values.precio > 0; values.controla_inventario = values.controla_inventario === 'true'; values.es_perecible = values.es_perecible === 'true'; values.requiere_lote = values.controla_inventario;
     if (!Number.isFinite(values.precio) || values.precio < 0) throw new Error('El precio debe ser cero o mayor.');
+    if (!values.unidad_medida || values.unidad_medida.length > 30) throw new Error('Escribe una unidad base de hasta 30 caracteres.');
    }
    await saveRecord(section,values,original); notice('Registro guardado.'); await refresh();
   }});
