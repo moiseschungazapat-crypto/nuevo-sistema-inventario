@@ -8,3 +8,7 @@ verify_jwt = false
 # Authenticated using STOCK_ALERT_WEBHOOK_SECRET in the handler.
 [functions.enviar-alertas-stock]
 verify_jwt = false
+
+# The handler validates the bearer token and administrator profile itself.
+[functions.administrar-usuarios]
+verify_jwt = false
