@@ -28,6 +28,13 @@ export function createHandler({ createClient, env }) {
         .select('rol, activo').eq('user_id', user.id).maybeSingle();
       if (accessError || !access || !access.activo || access.rol !== 'administrador')
         return reply({ error: 'Solo un administrador habilitado puede crear usuarios.' }, 403);
+      const caller = createClient(url, publicKey, {
+        global: { headers: { Authorization: bearer } },
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data: activeSession, error: sessionError } = await caller.rpc('app_sesion_activa');
+      if (sessionError || activeSession !== true)
+        return reply({ error: 'Esta cuenta inició sesión en otro dispositivo. Vuelve a iniciar sesión.' }, 403);
 
       let body;
       try { body = await request.json(); } catch { return reply({ error: 'Solicitud no válida.' }, 400); }
@@ -41,10 +48,6 @@ export function createHandler({ createClient, env }) {
           email, password: body.password, email_confirm: true,
         });
         if (createError || !created?.user) return reply({ error: createError?.message || 'No se pudo crear la cuenta.' }, 400);
-        const caller = createClient(url, publicKey, {
-          global: { headers: { Authorization: bearer } },
-          auth: { persistSession: false, autoRefreshToken: false },
-        });
         const { error: profileError } = await caller.rpc('app_guardar_usuario', {
           p_email: email, p_nombre: body.nombre.trim(), p_rol: body.rol, p_activo: body.activo,
         });

@@ -18,7 +18,7 @@ function harness({ role = 'administrador', active = true, profileError = null } 
    data: table === 'auth_perfiles' && id === actor ? { rol: role, activo: active } : { user_id: id },
   }) }) }) }),
  };
- const caller = { rpc: async () => ({ error: profileError }) };
+ const caller = { rpc: async name => name === 'app_sesion_activa' ? { data: true } : { error: profileError } };
  const handler = createHandler({ createClient: (_url, key) => key === 'service' ? admin : caller,
   env: name => ({ SUPABASE_URL: 'https://example.test', SUPABASE_ANON_KEY: 'public', SUPABASE_SERVICE_ROLE_KEY: 'service' })[name] });
  const send = (body, bearer = 'Bearer valid-session') => handler(new Request('https://example.test', {

@@ -6,10 +6,17 @@ function fixture(options = {}) {
     const calls = [];
     const profile = Object.hasOwn(options, 'profile') ? options.profile : { user_id: 'user-1', nombre: 'Ana', activo: true };
     const client = {
+        async rpc(name) {
+            calls.push(['rpc', name]);
+            if (name === 'app_registrar_sesion') return { error: options.registerError };
+            assert.equal(name, 'app_sesion_activa');
+            return { data: options.replaced ? false : true, error: options.sessionError };
+        },
         auth: {
             async signInWithPassword(payload) { calls.push(['login', payload]); return { error: options.loginError }; },
             async getUser() { calls.push(['identity']); return { data: { user: options.noUser ? null : { id: 'user-1' } }, error: options.identityError }; },
             async signOut(payload) { calls.push(['logout', payload]); return { error: options.logoutError }; },
+            async verifyOtp(payload) { calls.push(['otp', payload]); return { error: options.otpError }; },
             async resetPasswordForEmail(email, config) { calls.push(['reset', email, config]); return { error: options.resetError }; },
             async updateUser(payload) { calls.push(['update', payload]); return { error: options.updateError }; },
         },
@@ -92,4 +99,18 @@ test('cambio de contraseña conserva su contenido y propaga política del servid
     const { service, calls } = fixture({ updateError: { code: 'weak_password' } });
     await assert.rejects(service.updatePassword(' new password '), { code: 'weak_password' });
     assert.deepEqual(calls.find(c => c[0] === 'update'), ['update', { password: ' new password ' }]);
+});
+test('código OTP vencido muestra instrucciones para recuperar el acceso', () => {
+    assert.match(authMessage({ code: 'otp_expired' }), /código venció|código del correo más reciente/);
+});
+test('una sesión reemplazada pierde acceso sin afectar otras identidades', async () => {
+    const oldSession = fixture({ replaced: true });
+    const otherAccount = fixture();
+    await assert.rejects(oldSession.service.requireAccess(), { code: 'session_replaced' });
+    assert.equal((await otherAccount.service.requireAccess()).user.id, 'user-1');
+});
+test('un OTP válido registra la sesión activa de esa cuenta', async () => {
+    const { service, calls } = fixture();
+    await service.verifyEmailOtp(' ANA@EMPRESA.COM ', '123456');
+    assert.ok(calls.some(c => c[0] === 'rpc' && c[1] === 'app_registrar_sesion'));
 });

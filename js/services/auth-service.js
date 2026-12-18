@@ -9,6 +9,8 @@ export function authMessage(error) {
         case 'access_denied': return 'Tu cuenta no tiene acceso habilitado. Contacta al administrador.';
         case 'access_check_failed': return 'No se pudo verificar tu acceso. Intenta nuevamente o contacta al administrador.';
         case 'session_missing': return 'La sesión no está disponible. Inicia sesión o solicita un nuevo enlace.';
+        case 'session_replaced': return 'Esta cuenta inició sesión en otro dispositivo. Vuelve a iniciar sesión si eres tú.';
+        case 'otp_expired': return 'El código venció o ya se usó. Espera a poder reenviarlo y utiliza solo el código del correo más reciente.';
         case 'over_request_rate_limit':
         case 'over_email_send_rate_limit': return 'Demasiados intentos. Espera unos minutos y vuelve a intentarlo.';
         case 'weak_password': return 'La contraseña no cumple los requisitos de seguridad. Usa una contraseña más larga y variada.';
@@ -36,6 +38,9 @@ export function createAuthService(client, storage) {
         if (!profile || profile.user_id !== user.id || profile.activo !== true) {
             throw new AccessError('access_denied');
         }
+        const { data: current, error: sessionError } = await client.rpc('app_sesion_activa');
+        if (sessionError) throw new AccessError('access_check_failed');
+        if (current !== true) throw new AccessError('session_replaced');
         return { user, profile };
     }
     async function signOut() {
@@ -50,7 +55,11 @@ export function createAuthService(client, storage) {
             password, // No recortar espacios: pueden formar parte de la contraseña.
         });
         if (error) throw error;
-        try { return await requireAccess(); }
+        try {
+            const { error: registerError } = await client.rpc('app_registrar_sesion');
+            if (registerError) throw new AccessError('access_check_failed');
+            return await requireAccess();
+        }
         catch (error) {
             try { await signOut(); } catch { /* Conservar el error de acceso. */ }
             throw error;
@@ -75,6 +84,11 @@ export function createAuthService(client, storage) {
             email: email.trim().toLowerCase(), token, type: 'email',
         });
         if (error) throw error;
+        const { error: registerError } = await client.rpc('app_registrar_sesion');
+        if (registerError) {
+            try { await signOut(); } catch { /* Keep the registration error. */ }
+            throw new AccessError('access_check_failed');
+        }
     }
     async function resendEmailOtp(email) {
         const { error } = await client.auth.signInWithOtp({

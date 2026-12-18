@@ -36,3 +36,8 @@ window.addEventListener('pageshow', event => { if (event.persisted) recheckAcces
 document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') recheckAccess();
 });
+// Database access is blocked immediately; close the old UI shortly afterward.
+window.setInterval(async () => {
+    if (document.visibilityState !== 'visible' || checking) return;
+    try { await authService.requireAccess(); } catch { rejectAccess(); }
+}, 30000);
